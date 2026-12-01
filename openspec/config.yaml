@@ -1,0 +1,27 @@
+schema: spec-driven
+
+context: |
+  Escribir todos los artefactos en español (manteniendo las palabras clave normativas SHALL/MUST y WHEN/THEN exigidas por el validador de OpenSpec).
+  Invariante de dominio: nunca acoplar cuatrimestres a las Unidades ni actividades directamente a los NAPs; toda planificación temporal (NAP <-> Cuatrimestre) y evaluación (Actividades y Notas) se vincula al curso y año lectivo para que el programa curricular sea reutilizable año tras año.
+  En desarrollo local, la base de datos (PostgreSQL) y los servicios auxiliares se ejecutan en contenedores vía Docker Compose.
+  La aplicación debe ser responsive con diseño limpio (paleta académica, tipografía Inter con tabular-nums y ancho máximo controlado para pantallas anchas).
+
+rules:
+  proposal:
+    - Mantener las propuestas por debajo de las 500 palabras.
+    - Especificar siempre qué queda explícitamente fuera del alcance (Out of Scope).
+  specs:
+    - Cada funcionalidad debe definir escenarios verificables que sirvan de base para pruebas E2E.
+  design:
+    - Documentar impacto en esquema de base de datos, migraciones y estrategia de pruebas E2E con Playwright.
+  tasks:
+    - Cada funcionalidad debe incluir su correspondiente test E2E con Playwright (verificando al menos un viewport desktop 1440px y uno mobile 390px en las vistas principales).
+    - Todo cambio en `prisma/schema.prisma` debe incluir su migración y mantener actualizado `prisma/seed.ts`.
+
+operations:
+  apply:
+    guidance:
+      - Ejecutar los tests unitarios, de integración y E2E correspondientes antes de marcar una tarea como completada.
+  archive:
+    guidance:
+      - Verificar que `npm run build`, los tests unitarios/integración y la suite E2E de Playwright pasen en verde antes de archivar un cambio.

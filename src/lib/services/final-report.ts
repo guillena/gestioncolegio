@@ -1,0 +1,179 @@
+import { prisma } from "@/lib/prisma";
+import { calcularPromedioCuatrimestre } from "@/lib/domain/calificaciones";
+import {
+  deducirCuatrimestre,
+  generarFechasCursada,
+  toIsoDate,
+} from "@/lib/domain/ciclo-lectivo";
+import {
+  calcularFilaInformeFinal,
+  type FilaInformeFinalCalculada,
+} from "@/lib/domain/informe-final";
+import {
+  cursoInformeMetaSchema,
+  informeFinalAlumnoSchema,
+} from "@/lib/validations/schemas";
+
+export interface InformeFinalCurso {
+  curso: {
+    id: string;
+    institucionNombre: string;
+    cicloAnio: number;
+    anioEscolar: string;
+    division: string;
+    materia: string;
+    docenteNombre: string;
+    preceptor: string;
+    clasesEfectivasSugeridas: number;
+    clasesEfectivas: number;
+    clasesEfectivasManual: number | null;
+  };
+  filas: FilaInformeFinalCalculada[];
+}
+
+export async function obtenerInformeFinalCurso(
+  cursoId: string
+): Promise<InformeFinalCurso | null> {
+  const curso = await prisma.curso.findUnique({
+    where: { id: cursoId },
+    include: {
+      institucion: true,
+      cicloLectivo: true,
+      docente: true,
+      horarios: true,
+      alumnos: {
+        orderBy: [{ apellido: "asc" }, { nombre: "asc" }],
+        include: {
+          informeFinal: true,
+        },
+      },
+      ausencias: {
+        where: { tipo: "AUSENTE" }, // Solo cuentan las AUSENTE
+      },
+      contenidos: {
+        include: { calificaciones: true },
+      },
+    },
+  });
+
+  if (!curso) return null;
+
+  const diasSemana = curso.horarios.map((h) => h.diaSemana);
+  const fechasC1 = generarFechasCursada(curso.cicloLectivo, 1, diasSemana);
+  const fechasC2 = generarFechasCursada(curso.cicloLectivo, 2, diasSemana);
+  const fechasC1Set = new Set(fechasC1);
+  const fechasC2Set = new Set(fechasC2);
+
+  const clasesEfectivasSugeridas = fechasC1.length + fechasC2.length;
+  const clasesEfectivas = curso.clasesEfectivas ?? clasesEfectivasSugeridas;
+
+  // Clasificar contenidos por cuatrimestre
+  const contenidosC1 = curso.contenidos.filter(
+    (c) => deducirCuatrimestre(c.fecha, curso.cicloLectivo) === 1
+  );
+  const contenidosC2 = curso.contenidos.filter(
+    (c) => deducirCuatrimestre(c.fecha, curso.cicloLectivo) === 2
+  );
+
+  const filas: FilaInformeFinalCalculada[] = curso.alumnos.map((al) => {
+    const notasC1: number[] = [];
+    for (const c of contenidosC1) {
+      const cal = c.calificaciones.find((x) => x.alumnoId === al.id);
+      if (cal) notasC1.push(cal.nota);
+    }
+
+    const notasC2: number[] = [];
+    for (const c of contenidosC2) {
+      const cal = c.calificaciones.find((x) => x.alumnoId === al.id);
+      if (cal) notasC2.push(cal.nota);
+    }
+
+    const resC1 = calcularPromedioCuatrimestre(contenidosC1.length, notasC1);
+    const resC2 = calcularPromedioCuatrimestre(contenidosC2.length, notasC2);
+
+    // Contar únicamente AUSENTE por cuatrimestre
+    let inasC1 = 0;
+    let inasC2 = 0;
+    for (const au of curso.ausencias) {
+      if (au.alumnoId !== al.id) continue;
+      const iso = toIsoDate(au.fecha);
+      const cuat =
+        fechasC1Set.has(iso)
+          ? 1
+          : fechasC2Set.has(iso)
+            ? 2
+            : deducirCuatrimestre(iso, curso.cicloLectivo);
+      if (cuat === 1) inasC1++;
+      else if (cuat === 2) inasC2++;
+    }
+
+    return calcularFilaInformeFinal({
+      alumnoId: al.id,
+      documento: al.documento,
+      apellido: al.apellido,
+      nombre: al.nombre,
+      cuatrim1: resC1.notaFinal,
+      cuatrim2: resC2.notaFinal,
+      inasC1,
+      inasC2,
+      clasesEfectivas,
+      cierre: al.informeFinal,
+    });
+  });
+
+  return {
+    curso: {
+      id: curso.id,
+      institucionNombre: curso.institucion.nombre,
+      cicloAnio: curso.cicloLectivo.anio,
+      anioEscolar: curso.anioEscolar,
+      division: curso.division,
+      materia: curso.materia,
+      docenteNombre: curso.docente
+        ? `${curso.docente.apellido} ${curso.docente.nombre}`
+        : "",
+      preceptor: curso.preceptor ?? "",
+      clasesEfectivasSugeridas,
+      clasesEfectivas,
+      clasesEfectivasManual: curso.clasesEfectivas,
+    },
+    filas,
+  };
+}
+
+export async function actualizarCursoInformeMeta(cursoId: string, input: unknown) {
+  const data = cursoInformeMetaSchema.parse(input);
+  return prisma.curso.update({
+    where: { id: cursoId },
+    data: {
+      preceptor: data.preceptor,
+      clasesEfectivas: data.clasesEfectivas,
+    },
+  });
+}
+
+export async function guardarInformeFinalAlumno(input: unknown) {
+  const data = informeFinalAlumnoSchema.parse(input);
+  return prisma.informeFinalAlumno.upsert({
+    where: { alumnoId: data.alumnoId },
+    update: {
+      intenC1: data.intenC1,
+      califFinalManual: data.califFinalManual,
+      diciembre: data.diciembre,
+      febrero: data.febrero,
+      trayectoria: data.trayectoria,
+      califDefManual: data.califDefManual,
+      observaciones: data.observaciones,
+    },
+    create: {
+      alumnoId: data.alumnoId,
+      intenC1: data.intenC1,
+      califFinalManual: data.califFinalManual,
+      diciembre: data.diciembre,
+      febrero: data.febrero,
+      trayectoria: data.trayectoria,
+      califDefManual: data.califDefManual,
+      observaciones: data.observaciones,
+    },
+  });
+}

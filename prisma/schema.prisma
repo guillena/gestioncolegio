@@ -1,0 +1,199 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum TipoAusencia {
+  AUSENTE
+  JUSTIFICADA
+  TARDE
+}
+
+model Institucion {
+  id        String   @id @default(cuid())
+  nombre    String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  cursos    Curso[]
+}
+
+model CicloLectivo {
+  id        String   @id @default(cuid())
+  anio      Int      @unique
+  c1Inicio  DateTime @db.Date
+  c1Fin     DateTime @db.Date
+  c2Inicio  DateTime @db.Date
+  c2Fin     DateTime @db.Date
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  cursos    Curso[]
+}
+
+model Docente {
+  id        String   @id @default(cuid())
+  apellido  String
+  nombre    String
+  email     String?  @unique
+  legajo    String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  cursos    Curso[]
+}
+
+model Curso {
+  id              String           @id @default(cuid())
+  institucionId   String
+  institucion     Institucion      @relation(fields: [institucionId], references: [id], onDelete: Restrict)
+  cicloLectivoId  String
+  cicloLectivo    CicloLectivo     @relation(fields: [cicloLectivoId], references: [id], onDelete: Restrict)
+  anioEscolar     String
+  division        String
+  materia         String
+  docenteId       String?
+  docente         Docente?         @relation(fields: [docenteId], references: [id], onDelete: SetNull)
+  preceptor       String?
+  clasesEfectivas Int?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+  horarios        HorarioCursada[]
+  alumnos         Alumno[]
+  ausencias       Ausencia[]
+  unidades        Unidad[]
+  naps            Nap[]
+  contenidos      Contenido[]
+
+  @@unique([institucionId, cicloLectivoId, anioEscolar, division, materia])
+  @@index([institucionId])
+  @@index([cicloLectivoId])
+}
+
+model HorarioCursada {
+  id         String   @id @default(cuid())
+  cursoId    String
+  curso      Curso    @relation(fields: [cursoId], references: [id], onDelete: Cascade)
+  diaSemana  Int // 1=Lunes .. 7=Domingo
+  horaInicio String // "HH:mm"
+  horaFin    String // "HH:mm"
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([cursoId, diaSemana])
+}
+
+model Alumno {
+  id             String              @id @default(cuid())
+  cursoId        String
+  curso          Curso               @relation(fields: [cursoId], references: [id], onDelete: Cascade)
+  apellido       String
+  nombre         String
+  documento      String?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  ausencias      Ausencia[]
+  calificaciones Calificacion[]
+  informeFinal   InformeFinalAlumno?
+
+  @@index([cursoId, apellido, nombre])
+}
+
+model InformeFinalAlumno {
+  id               String   @id @default(cuid())
+  alumnoId         String   @unique
+  alumno           Alumno   @relation(fields: [alumnoId], references: [id], onDelete: Cascade)
+  intenC1          Float?
+  califFinalManual Float?
+  diciembre        Float?
+  febrero          Float?
+  trayectoria      String?
+  califDefManual   Float?
+  observaciones    String?
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+}
+
+model Ausencia {
+  id        String       @id @default(cuid())
+  alumnoId  String
+  alumno    Alumno       @relation(fields: [alumnoId], references: [id], onDelete: Cascade)
+  cursoId   String
+  curso     Curso        @relation(fields: [cursoId], references: [id], onDelete: Cascade)
+  fecha     DateTime     @db.Date
+  tipo      TipoAusencia
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  @@unique([alumnoId, fecha])
+  @@index([cursoId, fecha])
+}
+
+model Unidad {
+  id         String      @id @default(cuid())
+  cursoId    String
+  curso      Curso       @relation(fields: [cursoId], references: [id], onDelete: Cascade)
+  numero     Int // 1=I, 2=II, 3=III, 4=IV, ...
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  contenidos Contenido[]
+
+  @@unique([cursoId, numero])
+  @@index([cursoId, numero])
+}
+
+model TipoActividad {
+  id         String      @id @default(cuid())
+  nombre     String      @unique
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+  contenidos Contenido[]
+}
+
+model Nap {
+  id          String      @id @default(cuid())
+  cursoId     String
+  curso       Curso       @relation(fields: [cursoId], references: [id], onDelete: Cascade)
+  codigo      String
+  descripcion String
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  contenidos  Contenido[]
+
+  @@unique([cursoId, codigo])
+  @@index([cursoId])
+}
+
+model Contenido {
+  id              String         @id @default(cuid())
+  cursoId         String
+  curso           Curso          @relation(fields: [cursoId], references: [id], onDelete: Cascade)
+  nombre          String
+  fecha           DateTime       @db.Date
+  unidadId        String
+  unidad          Unidad         @relation(fields: [unidadId], references: [id], onDelete: Restrict)
+  tipoActividadId String
+  tipoActividad   TipoActividad  @relation(fields: [tipoActividadId], references: [id], onDelete: Restrict)
+  napId           String
+  nap             Nap            @relation(fields: [napId], references: [id], onDelete: Restrict)
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  calificaciones  Calificacion[]
+
+  @@index([cursoId, fecha])
+}
+
+model Calificacion {
+  id          String    @id @default(cuid())
+  alumnoId    String
+  alumno      Alumno    @relation(fields: [alumnoId], references: [id], onDelete: Cascade)
+  contenidoId String
+  contenido   Contenido @relation(fields: [contenidoId], references: [id], onDelete: Cascade)
+  nota        Float
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@unique([alumnoId, contenidoId])
+  @@index([contenidoId])
+}
