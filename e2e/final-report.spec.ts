@@ -1,9 +1,13 @@
 import { expect, test } from "@playwright/test";
+import { loginAsAdmin } from "./helpers/auth";
 
 test.describe("Informe Final por curso y descarga directa de PDF", () => {
+  test.beforeEach(async ({ page }) => {
+    await loginAsAdmin(page);
+  });
+
   test("muestra planilla de 16 columnas, edita preceptor e intensificación y descarga PDF válido", async ({
     page,
-    request,
   }) => {
     await page.goto("/cursos");
     const cursoSeed = page
@@ -32,8 +36,8 @@ test.describe("Informe Final por curso y descarga directa de PDF", () => {
     const pdfHref = await pdfLink.getAttribute("href");
     expect(pdfHref).toBeTruthy();
 
-    // Descargar y verificar el binario PDF real (%PDF-)
-    const pdfRes = await request.get(pdfHref!);
+    // Descargar y verificar el binario PDF real (%PDF-) usando las cookies de la sesión autenticada
+    const pdfRes = await page.request.get(pdfHref!);
     expect(pdfRes.status()).toBe(200);
     expect(pdfRes.headers()["content-type"]).toContain("application/pdf");
     const body = await pdfRes.body();

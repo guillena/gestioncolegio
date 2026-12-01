@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { loginAsAdmin } from "./helpers/auth";
 
 test.describe("Grilla de Contenidos y Calificaciones con redondeo escolar", () => {
+  test.beforeEach(async ({ page }) => {
+    await loginAsAdmin(page);
+  });
   test("agrega contenido en la grilla con nueva unidad romana, tipo único y NAP, y verifica redondeo .50", async ({
     page,
   }) => {

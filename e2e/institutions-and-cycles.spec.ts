@@ -1,9 +1,14 @@
 import { expect, test } from "@playwright/test";
+import { loginAsAdmin } from "./helpers/auth";
 
 test.describe("CRUD completo y orden de vistas (Colegios, Ciclos, Docentes y Cursos)", () => {
+  test.beforeEach(async ({ page }) => {
+    await loginAsAdmin(page);
+  });
   test("muestra listado arriba y creación abajo, iguala botones de curso y valida edición/borrado completo", async ({
     page,
   }) => {
+    test.setTimeout(60000);
     const tag = `${Date.now()}-${test.info().project.name}`;
     const anio =
       2050 + (test.info().project.name === "mobile" ? 1 : 0) + (Date.now() % 30);

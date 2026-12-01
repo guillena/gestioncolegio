@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
   Building2,
   CalendarRange,
   GraduationCap,
   LayoutDashboard,
+  LogOut,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
@@ -27,8 +28,10 @@ const navItems = [
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   useEffect(() => {
     try {
@@ -41,6 +44,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  if (pathname === "/login") {
+    return <>{children}</>;
+  }
+
   const toggleCollapsed = () => {
     setCollapsed((prev) => {
       const next = !prev;
@@ -51,6 +58,18 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       }
       return next;
     });
+  };
+
+  const handleLogout = async () => {
+    setLoggingOut(true);
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } finally {
+      setDrawerOpen(false);
+      router.push("/login");
+      router.refresh();
+      setLoggingOut(false);
+    }
   };
 
   const isActive = (href: string) =>
@@ -114,7 +133,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               </div>
             </Link>
 
-            {/* Mobile close button */}
             <button
               type="button"
               aria-label="Cerrar menú lateral"
@@ -124,7 +142,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               <X className="h-4 w-4" />
             </button>
 
-            {/* Desktop collapse button (when expanded) */}
             {!collapsed && (
               <button
                 type="button"
@@ -138,7 +155,6 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             )}
           </div>
 
-          {/* Desktop expand button (when collapsed) */}
           {collapsed && (
             <div className="hidden lg:flex justify-center border-b border-[#E2E8F0] py-2">
               <button
@@ -178,15 +194,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             })}
           </nav>
 
-          <div
-            className={`border-t border-[#E2E8F0] p-4 text-xs text-[#475569] ${
-              collapsed ? "lg:hidden" : ""
-            }`}
-          >
-            <p className="font-medium text-[#0F172A]">Flujo Docente</p>
-            <p className="mt-1 leading-relaxed">
-              Colegio → Ciclo Lectivo → Curso → Ausencias y Calificaciones por Contenido.
-            </p>
+          <div className="border-t border-[#E2E8F0] p-3">
+            <button
+              type="button"
+              onClick={handleLogout}
+              disabled={loggingOut}
+              title="Cerrar sesión"
+              aria-label="Cerrar sesión"
+              className={`w-full flex items-center rounded-lg py-2 text-sm font-medium text-[#475569] hover:bg-red-50 hover:text-red-700 transition-colors disabled:opacity-60 ${
+                collapsed ? "lg:justify-center lg:px-2 gap-3 px-3" : "gap-3 px-3"
+              }`}
+            >
+              <LogOut className="h-4 w-4 shrink-0" />
+              <span className={collapsed ? "lg:hidden" : ""}>
+                {loggingOut ? "Saliendo..." : "Cerrar sesión"}
+              </span>
+            </button>
           </div>
         </div>
       </aside>

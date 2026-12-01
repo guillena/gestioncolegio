@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { loginAsAdmin } from "./helpers/auth";
 
 test.describe("Toma rápida de Ausencias y alta compartida de Alumnos", () => {
+  test.beforeEach(async ({ page }) => {
+    await loginAsAdmin(page);
+  });
   test("auto-genera martes de C1, marca A/J/T en 1 clic y agrega alumno visible en Calificaciones", async ({
     page,
   }) => {

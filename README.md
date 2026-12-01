@@ -30,6 +30,15 @@ npx prisma db seed
 npm run dev
 ```
 
+## Variables de entorno (local y Railway)
+
+Configurar en `.env` (local) y en **Variables** del servicio en Railway:
+
+- `DATABASE_URL`: cadena de conexión a PostgreSQL
+- `ADMIN_USERNAME`: usuario administrador (ej. `admin`)
+- `ADMIN_PASSWORD`: contraseña del administrador
+- `AUTH_SECRET`: secreto aleatorio (mín. 32 caracteres) para firmar la cookie `HttpOnly` HMAC-SHA256
+
 ## Pruebas y verificación
 
 ```bash
