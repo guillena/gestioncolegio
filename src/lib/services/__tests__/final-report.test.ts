@@ -6,7 +6,12 @@ import {
   crearCurso,
   crearInstitucion,
 } from "@/lib/services/institutions-and-cycles";
-import { crearAlumno, registrarAusencia } from "@/lib/services/attendance-tracking";
+import {
+  crearAlumno,
+  guardarDiaSinClase,
+  obtenerGrillaAusencias,
+  registrarAusencia,
+} from "@/lib/services/attendance-tracking";
 import {
   crearContenido,
   crearNapCurso,
@@ -161,5 +166,32 @@ describe("Servicio final-report", () => {
     expect(fila.inasC2).toBe(0);
     expect(fila.porcentajeAsistencia).toBe(90);
     expect(fila.observaciones).toBe("Excelente progreso");
+
+    // Marcar el primer martes real de C1 (y registrarle un AUSENTE previo) como día sin clase
+    const grillaC1 = await obtenerGrillaAusencias(usuarioId, curso.id, 1);
+    const primerMartes = grillaC1!.fechas[0];
+    await registrarAusencia(usuarioId, {
+      alumnoId: al.id,
+      cursoId: curso.id,
+      fecha: primerMartes,
+      tipo: "AUSENTE",
+    });
+
+    const sugeridasAntes = informe!.curso.clasesEfectivasSugeridas;
+    await actualizarCursoInformeMeta(usuarioId, curso.id, {
+      preceptor: "Edith G.",
+      clasesEfectivas: null,
+    });
+    await guardarDiaSinClase(usuarioId, {
+      cursoId: curso.id,
+      fecha: primerMartes,
+      motivo: "AUSENCIA_DOCENTE",
+    });
+
+    const informeSinClase = await obtenerInformeFinalCurso(usuarioId, curso.id);
+    expect(informeSinClase!.curso.clasesEfectivasSugeridas).toBe(sugeridasAntes - 1);
+    expect(informeSinClase!.curso.clasesEfectivas).toBe(sugeridasAntes - 1);
+    // El AUSENTE del primerMartes se excluye, quedan solo las 2 ausentes previas
+    expect(informeSinClase!.filas[0].inasC1).toBe(2);
   });
 });

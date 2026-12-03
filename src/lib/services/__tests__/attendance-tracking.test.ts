@@ -9,6 +9,8 @@ import {
 import {
   crearAlumno,
   eliminarAusencia,
+  eliminarDiaSinClase,
+  guardarDiaSinClase,
   obtenerGrillaAusencias,
   registrarAusencia,
 } from "@/lib/services/attendance-tracking";
@@ -92,5 +94,46 @@ describe("Servicio attendance-tracking", () => {
       justificadas: 0,
       tardes: 1,
     });
+
+    // Días sin clase: marca f2 (que tiene TARDE), verifica exclusión no destructiva y bloqueo
+    await guardarDiaSinClase(usuarioId, {
+      cursoId: curso.id,
+      fecha: f2,
+      motivo: "AUSENCIA_DOCENTE",
+      observacion: "Licencia médica",
+    });
+    const grillaSinClase = await obtenerGrillaAusencias(usuarioId, curso.id, 1);
+    expect(grillaSinClase!.clasesEfectivas).toBe(grilla0!.fechas.length - 1);
+    expect(grillaSinClase!.diasSinClase[f2]).toEqual({
+      motivo: "AUSENCIA_DOCENTE",
+      observacion: "Licencia médica",
+    });
+    expect(grillaSinClase!.alumnos[0].totales.tardes).toBe(0);
+
+    // No permite registrar asistencia en un día sin clase
+    await expect(
+      registrarAusencia(usuarioId, {
+        alumnoId: al.id,
+        cursoId: curso.id,
+        fecha: f2,
+        tipo: "AUSENTE",
+      })
+    ).rejects.toThrow(/día sin clase/i);
+
+    // Rechaza motivo inválido
+    await expect(
+      guardarDiaSinClase(usuarioId, {
+        cursoId: curso.id,
+        fecha: f1,
+        motivo: "INEXISTENTE",
+      })
+    ).rejects.toThrow();
+
+    // Restaurar clase recupera el conteo y la ausencia previa
+    await eliminarDiaSinClase(usuarioId, curso.id, f2);
+    const grillaRestaurada = await obtenerGrillaAusencias(usuarioId, curso.id, 1);
+    expect(grillaRestaurada!.clasesEfectivas).toBe(grilla0!.fechas.length);
+    expect(grillaRestaurada!.diasSinClase[f2]).toBeUndefined();
+    expect(grillaRestaurada!.alumnos[0].totales.tardes).toBe(1);
   });
 });

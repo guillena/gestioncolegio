@@ -35,6 +35,8 @@ import {
   crearAlumno,
   eliminarAlumno,
   eliminarAusencia,
+  eliminarDiaSinClase,
+  guardarDiaSinClase,
   registrarAusencia,
 } from "@/lib/services/attendance-tracking";
 import {
@@ -388,6 +390,38 @@ export async function eliminarAlumnoAction(
     revalidatePath(`/cursos/${cursoId}/calificaciones`);
     revalidatePath(`/cursos/${cursoId}/informe-final`);
     revalidatePath("/cursos");
+    return { ok: true };
+  } catch (err) {
+    return handleError(err);
+  }
+}
+
+export async function guardarDiaSinClaseAction(input: {
+  cursoId: string;
+  fecha: string;
+  motivo: string;
+  observacion?: string | null;
+}): Promise<ActionResult> {
+  try {
+    const session = await requireSession();
+    const data = await guardarDiaSinClase(session.uid, input);
+    revalidatePath(`/cursos/${input.cursoId}/ausencias`);
+    revalidatePath(`/cursos/${input.cursoId}/informe-final`);
+    return { ok: true, data };
+  } catch (err) {
+    return handleError(err);
+  }
+}
+
+export async function eliminarDiaSinClaseAction(
+  cursoId: string,
+  fecha: string
+): Promise<ActionResult> {
+  try {
+    const session = await requireSession();
+    await eliminarDiaSinClase(session.uid, cursoId, fecha);
+    revalidatePath(`/cursos/${cursoId}/ausencias`);
+    revalidatePath(`/cursos/${cursoId}/informe-final`);
     return { ok: true };
   } catch (err) {
     return handleError(err);

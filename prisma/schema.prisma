@@ -13,6 +13,14 @@ enum TipoAusencia {
   TARDE
 }
 
+enum MotivoSinClase {
+  AUSENCIA_DOCENTE
+  FERIADO
+  PARO
+  JORNADA
+  OTRO
+}
+
 model Usuario {
   id            String         @id @default(cuid())
   nombre        String
@@ -89,6 +97,7 @@ model Curso {
   horarios        HorarioCursada[]
   alumnos         Alumno[]
   ausencias       Ausencia[]
+  diasSinClase    DiaSinClase[]
   unidades        Unidad[]
   naps            Nap[]
   contenidos      Contenido[]
@@ -154,6 +163,20 @@ model Ausencia {
   updatedAt DateTime     @updatedAt
 
   @@unique([alumnoId, fecha])
+  @@index([cursoId, fecha])
+}
+
+model DiaSinClase {
+  id          String         @id @default(cuid())
+  cursoId     String
+  curso       Curso          @relation(fields: [cursoId], references: [id], onDelete: Cascade)
+  fecha       DateTime       @db.Date
+  motivo      MotivoSinClase
+  observacion String?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  @@unique([cursoId, fecha])
   @@index([cursoId, fecha])
 }
 

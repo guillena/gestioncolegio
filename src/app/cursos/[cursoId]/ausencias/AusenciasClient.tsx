@@ -2,9 +2,20 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Plus, UserPlus } from "lucide-react";
-import { crearAlumnoAction, guardarAusenciaAction } from "@/app/actions";
-import { formatFechaCorta } from "@/lib/domain/ciclo-lectivo";
+import { CalendarOff, Plus, RotateCcw, UserPlus } from "lucide-react";
+import {
+  crearAlumnoAction,
+  eliminarDiaSinClaseAction,
+  guardarAusenciaAction,
+  guardarDiaSinClaseAction,
+} from "@/app/actions";
+import { CrudModal } from "@/components/CrudModal";
+import { formatFechaArgentina, formatFechaCorta } from "@/lib/domain/ciclo-lectivo";
+import {
+  MOTIVOS_SIN_CLASE,
+  MOTIVO_SIN_CLASE_META,
+  type MotivoSinClaseValue,
+} from "@/lib/domain/dias-sin-clase";
 import type { GrillaAusenciasCurso } from "@/lib/services/attendance-tracking";
 
 type TipoAus = "AUSENTE" | "JUSTIFICADA" | "TARDE" | null;
@@ -64,7 +75,74 @@ export function AusenciasClient({
   const [error, setError] = useState<string | null>(null);
   const [localOverrides, setLocalOverrides] = useState<Record<string, TipoAus>>({});
 
+  // Modal de Días sin clase
+  const [sinClaseModalOpen, setSinClaseModalOpen] = useState(false);
+  const [selectedFecha, setSelectedFecha] = useState("");
+  const [selectedMotivo, setSelectedMotivo] =
+    useState<MotivoSinClaseValue>("AUSENCIA_DOCENTE");
+  const [selectedObs, setSelectedObs] = useState("");
+  const [modalError, setModalError] = useState<string | null>(null);
+
   const grilla = cuatrimestre === 1 ? grillaC1 : grillaC2;
+
+  const syncFechaFields = (fechaIso: string) => {
+    setSelectedFecha(fechaIso);
+    const existente = grilla.diasSinClase[fechaIso];
+    if (existente) {
+      setSelectedMotivo(existente.motivo);
+      setSelectedObs(existente.observacion ?? "");
+    } else {
+      setSelectedMotivo("AUSENCIA_DOCENTE");
+      setSelectedObs("");
+    }
+    setModalError(null);
+  };
+
+  const openSinClaseModal = (fechaIso?: string) => {
+    const targetFecha = fechaIso ?? grilla.fechas[0] ?? "";
+    if (!targetFecha) return;
+    syncFechaFields(targetFecha);
+    setSinClaseModalOpen(true);
+  };
+
+  const closeSinClaseModal = () => {
+    setSinClaseModalOpen(false);
+    setModalError(null);
+  };
+
+  const handleGuardarSinClase = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedFecha) return;
+    setModalError(null);
+    startTransition(async () => {
+      const res = await guardarDiaSinClaseAction({
+        cursoId,
+        fecha: selectedFecha,
+        motivo: selectedMotivo,
+        observacion: selectedObs,
+      });
+      if (!res.ok) {
+        setModalError(res.error ?? "No se pudo guardar el día sin clase.");
+        return;
+      }
+      closeSinClaseModal();
+      router.refresh();
+    });
+  };
+
+  const handleRestaurarClase = () => {
+    if (!selectedFecha) return;
+    setModalError(null);
+    startTransition(async () => {
+      const res = await eliminarDiaSinClaseAction(cursoId, selectedFecha);
+      if (!res.ok) {
+        setModalError(res.error ?? "No se pudo restaurar la clase.");
+        return;
+      }
+      closeSinClaseModal();
+      router.refresh();
+    });
+  };
 
   const getCellState = (
     alumnoId: string,
@@ -81,6 +159,7 @@ export function AusenciasClient({
     fecha: string,
     current: TipoAus
   ) => {
+    if (fecha in grilla.diasSinClase) return;
     const next = NEXT_STATE[current ?? "PRESENTE"];
     const key = `${alumnoId}:${fecha}`;
     setLocalOverrides((prev) => ({ ...prev, [key]: next }));
@@ -115,6 +194,8 @@ export function AusenciasClient({
     });
   };
 
+  const isSelectedSinClase = Boolean(selectedFecha && grilla.diasSinClase[selectedFecha]);
+
   return (
     <div className="space-y-4">
       {/* Toolbar */}
@@ -123,35 +204,47 @@ export function AusenciasClient({
           <button
             type="button"
             onClick={() => setCuatrimestre(1)}
-            className={`rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
+            className={`rounded-lg px-3.5 py-2 text-sm font-medium transition-colors tabular-nums ${
               cuatrimestre === 1
                 ? "bg-brand-primary text-white"
                 : "bg-brand-bg text-[#475569] hover:bg-slate-200/70"
             }`}
           >
-            1.º Cuatrimestre ({grillaC1.fechas.length} clases)
+            1.º Cuatrimestre ({grillaC1.clasesEfectivas} clases)
           </button>
           <button
             type="button"
             onClick={() => setCuatrimestre(2)}
-            className={`rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
+            className={`rounded-lg px-3.5 py-2 text-sm font-medium transition-colors tabular-nums ${
               cuatrimestre === 2
                 ? "bg-brand-primary text-white"
                 : "bg-brand-bg text-[#475569] hover:bg-slate-200/70"
             }`}
           >
-            2.º Cuatrimestre ({grillaC2.fechas.length} clases)
+            2.º Cuatrimestre ({grillaC2.clasesEfectivas} clases)
           </button>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setShowAddAlumno((prev) => !prev)}
-          className="inline-flex items-center justify-center gap-2 rounded-lg border border-brand-primary px-3.5 py-2 text-sm font-medium text-brand-primary hover:bg-brand-primary-soft"
-        >
-          <UserPlus className="h-4 w-4" />
-          Agregar alumno
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          {grilla.fechas.length > 0 && (
+            <button
+              type="button"
+              onClick={() => openSinClaseModal()}
+              className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-medium text-[#475569] hover:border-brand-primary hover:text-brand-primary transition-colors"
+            >
+              <CalendarOff className="h-4 w-4" />
+              Días sin clase
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => setShowAddAlumno((prev) => !prev)}
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-brand-primary px-3.5 py-2 text-sm font-medium text-brand-primary hover:bg-brand-primary-soft"
+          >
+            <UserPlus className="h-4 w-4" />
+            Agregar alumno
+          </button>
+        </div>
       </div>
 
       {/* Leyenda rápida */}
@@ -181,12 +274,18 @@ export function AusenciasClient({
           </span>{" "}
           Tarde
         </span>
+        <span className="inline-flex items-center gap-1">
+          <span className="inline-flex h-5 w-5 items-center justify-center rounded border border-[#E2E8F0] bg-slate-100 font-semibold text-slate-400">
+            —
+          </span>{" "}
+          Sin clase
+        </span>
       </div>
 
       {error && (
         <div
           role="alert"
-          className="rounded-lg border border-amber-200 bg-[#FEF3C7] px-4 py-2 text-sm text-[#92400E]"
+          className="rounded-lg border border-brand-alert/30 bg-brand-alert-soft px-4 py-2 text-sm text-brand-alert-text"
         >
           {error}
         </div>
@@ -280,15 +379,39 @@ export function AusenciasClient({
                     <th className="sticky left-0 z-10 bg-brand-bg px-4 py-3 font-semibold text-[#0F172A] min-w-[190px] border-r border-[#E2E8F0]">
                       Alumno
                     </th>
-                    {grilla.fechas.map((f) => (
-                      <th
-                        key={f}
-                        className="px-2 py-2.5 text-center font-medium tabular-nums min-w-[54px] border-r border-[#E2E8F0]"
-                        title={f}
-                      >
-                        {formatFechaCorta(f)}
-                      </th>
-                    ))}
+                    {grilla.fechas.map((f) => {
+                      const sinClase = grilla.diasSinClase[f];
+                      const meta = sinClase ? MOTIVO_SIN_CLASE_META[sinClase.motivo] : null;
+                      const tooltip = sinClase
+                        ? `${formatFechaArgentina(f)} — Sin clase: ${meta!.label}${
+                            sinClase.observacion ? ` (${sinClase.observacion})` : ""
+                          }. Clic para editar o restaurar.`
+                        : `${formatFechaArgentina(f)} — Clic para marcar día sin clase`;
+                      return (
+                        <th
+                          key={f}
+                          className={`p-1 text-center font-medium tabular-nums min-w-[60px] border-r border-[#E2E8F0] ${
+                            sinClase ? "bg-slate-200/80 text-[#475569]" : ""
+                          }`}
+                        >
+                          <button
+                            type="button"
+                            onClick={() => openSinClaseModal(f)}
+                            title={tooltip}
+                            aria-label={`Configurar clase ${f}`}
+                            data-testid={`fecha-header-${f}`}
+                            className="w-full rounded-md px-1 py-1 hover:bg-white/70 transition-colors flex flex-col items-center leading-tight"
+                          >
+                            <span>{formatFechaCorta(f)}</span>
+                            {meta && (
+                              <span className="mt-0.5 rounded bg-slate-300/80 px-1 py-0.5 text-[10px] font-semibold text-[#0F172A]">
+                                {meta.shortLabel}
+                              </span>
+                            )}
+                          </button>
+                        </th>
+                      );
+                    })}
                     <th className="bg-brand-bg px-3 py-2.5 text-center font-semibold text-[#0F172A] min-w-[110px]">
                       Totales A/J/T
                     </th>
@@ -300,6 +423,7 @@ export function AusenciasClient({
                     let countJ = 0;
                     let countT = 0;
                     for (const f of grilla.fechas) {
+                      if (f in grilla.diasSinClase) continue;
                       const st = getCellState(al.alumnoId, f, al.porFecha[f]);
                       if (st === "AUSENTE") countA++;
                       else if (st === "JUSTIFICADA") countJ++;
@@ -312,6 +436,24 @@ export function AusenciasClient({
                           {al.apellido}, {al.nombre}
                         </td>
                         {grilla.fechas.map((f) => {
+                          const sinClase = grilla.diasSinClase[f];
+                          if (sinClase) {
+                            const meta = MOTIVO_SIN_CLASE_META[sinClase.motivo];
+                            return (
+                              <td
+                                key={f}
+                                className="bg-slate-100/80 px-1.5 py-1.5 text-center border-r border-[#E2E8F0]"
+                              >
+                                <span
+                                  data-testid={`sin-clase-${al.alumnoId}-${f}`}
+                                  title={`Sin clase: ${meta.label}`}
+                                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-[#E2E8F0] bg-slate-100 text-xs font-semibold text-slate-400 select-none"
+                                >
+                                  —
+                                </span>
+                              </td>
+                            );
+                          }
                           const st = getCellState(al.alumnoId, f, al.porFecha[f]);
                           const cfg = badgeConfig(st);
                           return (
@@ -347,43 +489,191 @@ export function AusenciasClient({
 
           {/* Vista Mobile (< 768px) */}
           <div className="space-y-3 md:hidden">
-            {grilla.alumnos.map((al) => (
-              <div
-                key={al.alumnoId}
-                className="rounded-xl border border-[#E2E8F0] bg-white p-4 space-y-3"
-              >
-                <div className="flex items-center justify-between">
-                  <h3 className="font-semibold text-[#0F172A]">
-                    {al.apellido}, {al.nombre}
-                  </h3>
-                  <span className="text-xs text-[#475569] tabular-nums">
-                    {al.totales.ausentes}A · {al.totales.justificadas}J ·{" "}
-                    {al.totales.tardes}T
-                  </span>
+            {grilla.alumnos.map((al) => {
+              let countA = 0;
+              let countJ = 0;
+              let countT = 0;
+              for (const f of grilla.fechas) {
+                if (f in grilla.diasSinClase) continue;
+                const st = getCellState(al.alumnoId, f, al.porFecha[f]);
+                if (st === "AUSENTE") countA++;
+                else if (st === "JUSTIFICADA") countJ++;
+                else if (st === "TARDE") countT++;
+              }
+
+              return (
+                <div
+                  key={al.alumnoId}
+                  className="rounded-xl border border-[#E2E8F0] bg-white p-4 space-y-3"
+                >
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-semibold text-[#0F172A]">
+                      {al.apellido}, {al.nombre}
+                    </h3>
+                    <span className="text-xs text-[#475569] tabular-nums">
+                      {countA}A · {countJ}J · {countT}T
+                    </span>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {grilla.fechas.map((f) => {
+                      const sinClase = grilla.diasSinClase[f];
+                      if (sinClase) {
+                        const meta = MOTIVO_SIN_CLASE_META[sinClase.motivo];
+                        return (
+                          <span
+                            key={f}
+                            data-testid={`sin-clase-mobile-${al.alumnoId}-${f}`}
+                            title={`Sin clase: ${meta.label}`}
+                            className="inline-flex items-center gap-1 rounded-md border border-[#E2E8F0] bg-slate-100 px-2 py-1 text-xs font-medium text-slate-400 tabular-nums select-none"
+                          >
+                            <span>{formatFechaCorta(f)}</span>
+                            <span className="font-bold">—</span>
+                          </span>
+                        );
+                      }
+                      const st = getCellState(al.alumnoId, f, al.porFecha[f]);
+                      const cfg = badgeConfig(st);
+                      return (
+                        <button
+                          key={f}
+                          type="button"
+                          onClick={() => handleCycleCell(al.alumnoId, f, st)}
+                          aria-label={`Asistencia mobile ${al.apellido} ${al.nombre} ${f}`}
+                          className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium tabular-nums ${cfg.cls}`}
+                        >
+                          <span>{formatFechaCorta(f)}</span>
+                          <span className="font-bold">{cfg.code}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {grilla.fechas.map((f) => {
-                    const st = getCellState(al.alumnoId, f, al.porFecha[f]);
-                    const cfg = badgeConfig(st);
-                    return (
-                      <button
-                        key={f}
-                        type="button"
-                        onClick={() => handleCycleCell(al.alumnoId, f, st)}
-                        aria-label={`Asistencia mobile ${al.apellido} ${al.nombre} ${f}`}
-                        className={`inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs font-medium tabular-nums ${cfg.cls}`}
-                      >
-                        <span>{formatFechaCorta(f)}</span>
-                        <span className="font-bold">{cfg.code}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </>
       )}
+
+      {/* Modal de configuración de Día sin clase */}
+      <CrudModal
+        open={sinClaseModalOpen}
+        title="Día sin clase"
+        onClose={closeSinClaseModal}
+        maxWidth="md"
+      >
+        <form onSubmit={handleGuardarSinClase} className="space-y-4">
+          <p className="text-xs text-[#475569]">
+            Los días marcados sin clase se descuentan automáticamente de las clases efectivas y no
+            computan asistencia ni inasistencia para los alumnos.
+          </p>
+
+          {modalError && (
+            <div
+              role="alert"
+              className="rounded-lg border border-brand-alert/30 bg-brand-alert-soft px-3 py-2 text-sm text-brand-alert-text"
+            >
+              {modalError}
+            </div>
+          )}
+
+          <div>
+            <label htmlFor="sin-clase-fecha" className="block text-sm font-medium text-[#0F172A]">
+              Fecha de cursada *
+            </label>
+            <select
+              id="sin-clase-fecha"
+              required
+              value={selectedFecha}
+              onChange={(e) => syncFechaFields(e.target.value)}
+              className="mt-1 w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-sm tabular-nums focus:border-brand-primary focus:outline-none"
+            >
+              {grilla.fechas.map((f) => {
+                const sc = grilla.diasSinClase[f];
+                const suffix = sc
+                  ? ` — Sin clase (${MOTIVO_SIN_CLASE_META[sc.motivo].label})`
+                  : "";
+                return (
+                  <option key={f} value={f}>
+                    {formatFechaArgentina(f)}
+                    {suffix}
+                  </option>
+                );
+              })}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="sin-clase-motivo" className="block text-sm font-medium text-[#0F172A]">
+              Motivo *
+            </label>
+            <select
+              id="sin-clase-motivo"
+              required
+              value={selectedMotivo}
+              onChange={(e) => setSelectedMotivo(e.target.value as MotivoSinClaseValue)}
+              className="mt-1 w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-sm focus:border-brand-primary focus:outline-none"
+            >
+              {MOTIVOS_SIN_CLASE.map((m) => (
+                <option key={m} value={m}>
+                  {MOTIVO_SIN_CLASE_META[m].label}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label htmlFor="sin-clase-obs" className="block text-sm font-medium text-[#0F172A]">
+              Observación (opcional)
+            </label>
+            <input
+              id="sin-clase-obs"
+              type="text"
+              maxLength={200}
+              value={selectedObs}
+              onChange={(e) => setSelectedObs(e.target.value)}
+              placeholder="Ej. Licencia médica / Feriado nacional"
+              className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-brand-primary focus:outline-none"
+            />
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+            {isSelectedSinClase ? (
+              <button
+                type="button"
+                onClick={handleRestaurarClase}
+                disabled={isPending}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-brand-alert/40 px-3 py-2 text-sm font-medium text-brand-alert-text hover:bg-brand-alert-soft disabled:opacity-60"
+              >
+                <RotateCcw className="h-4 w-4" />
+                Restaurar clase
+              </button>
+            ) : (
+              <span />
+            )}
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={closeSinClaseModal}
+                className="rounded-lg border border-[#E2E8F0] px-4 py-2 text-sm font-medium text-[#475569] hover:bg-slate-50"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={isPending}
+                className="rounded-lg bg-brand-primary px-4 py-2 text-sm font-medium text-white hover:bg-brand-primary-hover disabled:opacity-60"
+              >
+                {isPending
+                  ? "Guardando..."
+                  : isSelectedSinClase
+                    ? "Guardar cambios"
+                    : "Marcar sin clase"}
+              </button>
+            </div>
+          </div>
+        </form>
+      </CrudModal>
     </div>
   );
 }

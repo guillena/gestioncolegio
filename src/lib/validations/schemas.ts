@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { esNotaCuartoValida } from "@/lib/domain/calificaciones";
+import { MOTIVOS_SIN_CLASE } from "@/lib/domain/dias-sin-clase";
 
 const isoDateRegex = /^\d{4}-\d{2}-\d{2}$/;
 const timeRegex = /^([01]\d|2[0-3]):[0-5]\d$/;
@@ -114,6 +115,24 @@ export const ausenciaSchema = z.object({
       message: "El tipo de ausencia debe ser AUSENTE, JUSTIFICADA o TARDE",
     }),
   }),
+});
+
+export const diaSinClaseSchema = z.object({
+  cursoId: z.string().trim().min(1, "El curso es obligatorio"),
+  fecha: z.string().regex(isoDateRegex, "Fecha inválida"),
+  motivo: z.enum(MOTIVOS_SIN_CLASE, {
+    errorMap: () => ({
+      message:
+        "El motivo debe ser AUSENCIA_DOCENTE, FERIADO, PARO, JORNADA u OTRO",
+    }),
+  }),
+  observacion: z
+    .string()
+    .trim()
+    .max(200, "La observación no puede superar los 200 caracteres")
+    .optional()
+    .nullable()
+    .transform((v) => (v ? v : null)),
 });
 
 export const tipoActividadSchema = z.object({

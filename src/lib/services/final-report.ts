@@ -55,6 +55,7 @@ export async function obtenerInformeFinalCurso(
       ausencias: {
         where: { tipo: "AUSENTE" }, // Solo cuentan las AUSENTE
       },
+      diasSinClase: true,
       contenidos: {
         include: { calificaciones: true },
       },
@@ -69,7 +70,18 @@ export async function obtenerInformeFinalCurso(
   const fechasC1Set = new Set(fechasC1);
   const fechasC2Set = new Set(fechasC2);
 
-  const clasesEfectivasSugeridas = fechasC1.length + fechasC2.length;
+  const sinClaseSet = new Set(curso.diasSinClase.map((d) => toIsoDate(d.fecha)));
+  let diasSinClaseEnCursada = 0;
+  for (const iso of sinClaseSet) {
+    if (fechasC1Set.has(iso) || fechasC2Set.has(iso)) {
+      diasSinClaseEnCursada++;
+    }
+  }
+
+  const clasesEfectivasSugeridas = Math.max(
+    0,
+    fechasC1.length + fechasC2.length - diasSinClaseEnCursada
+  );
   const clasesEfectivas = curso.clasesEfectivas ?? clasesEfectivasSugeridas;
 
   // Clasificar contenidos por cuatrimestre
@@ -96,12 +108,13 @@ export async function obtenerInformeFinalCurso(
     const resC1 = calcularPromedioCuatrimestre(contenidosC1.length, notasC1);
     const resC2 = calcularPromedioCuatrimestre(contenidosC2.length, notasC2);
 
-    // Contar únicamente AUSENTE por cuatrimestre
+    // Contar únicamente AUSENTE por cuatrimestre (excluyendo días sin clase)
     let inasC1 = 0;
     let inasC2 = 0;
     for (const au of curso.ausencias) {
       if (au.alumnoId !== al.id) continue;
       const iso = toIsoDate(au.fecha);
+      if (sinClaseSet.has(iso)) continue;
       const cuat =
         fechasC1Set.has(iso)
           ? 1

@@ -1,11 +1,16 @@
-import { TipoAusencia } from "@prisma/client";
+import { MotivoSinClase, TipoAusencia } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import {
   generarFechasCursada,
   parseUtcDate,
   toIsoDate,
 } from "@/lib/domain/ciclo-lectivo";
-import { alumnoSchema, ausenciaSchema } from "@/lib/validations/schemas";
+import type { MotivoSinClaseValue } from "@/lib/domain/dias-sin-clase";
+import {
+  alumnoSchema,
+  ausenciaSchema,
+  diaSinClaseSchema,
+} from "@/lib/validations/schemas";
 import {
   assertAlumnoOwnership,
   assertCursoOwnership,
@@ -48,6 +53,19 @@ export async function registrarAusencia(usuarioId: string, input: unknown) {
   await assertCursoOwnership(data.cursoId, usuarioId);
   await assertAlumnoOwnership(data.alumnoId, usuarioId);
   const fecha = parseUtcDate(data.fecha);
+  const sinClase = await prisma.diaSinClase.findUnique({
+    where: {
+      cursoId_fecha: {
+        cursoId: data.cursoId,
+        fecha,
+      },
+    },
+  });
+  if (sinClase) {
+    throw new RangeError(
+      "No se puede registrar asistencia en una fecha marcada como día sin clase."
+    );
+  }
   return prisma.ausencia.upsert({
     where: {
       alumnoId_fecha: {
@@ -61,6 +79,44 @@ export async function registrarAusencia(usuarioId: string, input: unknown) {
       cursoId: data.cursoId,
       fecha,
       tipo: data.tipo as TipoAusencia,
+    },
+  });
+}
+
+export async function guardarDiaSinClase(usuarioId: string, input: unknown) {
+  const data = diaSinClaseSchema.parse(input);
+  await assertCursoOwnership(data.cursoId, usuarioId);
+  const fecha = parseUtcDate(data.fecha);
+  return prisma.diaSinClase.upsert({
+    where: {
+      cursoId_fecha: {
+        cursoId: data.cursoId,
+        fecha,
+      },
+    },
+    update: {
+      motivo: data.motivo as MotivoSinClase,
+      observacion: data.observacion ?? null,
+    },
+    create: {
+      cursoId: data.cursoId,
+      fecha,
+      motivo: data.motivo as MotivoSinClase,
+      observacion: data.observacion ?? null,
+    },
+  });
+}
+
+export async function eliminarDiaSinClase(
+  usuarioId: string,
+  cursoId: string,
+  fechaIso: string
+) {
+  await assertCursoOwnership(cursoId, usuarioId);
+  return prisma.diaSinClase.deleteMany({
+    where: {
+      cursoId,
+      fecha: parseUtcDate(fechaIso),
     },
   });
 }
@@ -92,9 +148,16 @@ export interface FilaAusenciasAlumno {
   };
 }
 
+export interface DiaSinClaseInfo {
+  motivo: MotivoSinClaseValue;
+  observacion: string | null;
+}
+
 export interface GrillaAusenciasCurso {
   cuatrimestre: 1 | 2;
   fechas: string[];
+  diasSinClase: Record<string, DiaSinClaseInfo>;
+  clasesEfectivas: number;
   alumnos: FilaAusenciasAlumno[];
 }
 
@@ -110,6 +173,7 @@ export async function obtenerGrillaAusencias(
       horarios: true,
       alumnos: { orderBy: [{ apellido: "asc" }, { nombre: "asc" }] },
       ausencias: true,
+      diasSinClase: true,
     },
   });
   if (!curso) return null;
@@ -117,6 +181,17 @@ export async function obtenerGrillaAusencias(
   const diasSemana = curso.horarios.map((h) => h.diaSemana);
   const fechas = generarFechasCursada(curso.cicloLectivo, cuatrimestre, diasSemana);
   const fechasSet = new Set(fechas);
+
+  const diasSinClase: Record<string, DiaSinClaseInfo> = {};
+  for (const d of curso.diasSinClase) {
+    const iso = toIsoDate(d.fecha);
+    if (!fechasSet.has(iso)) continue;
+    diasSinClase[iso] = {
+      motivo: d.motivo as MotivoSinClaseValue,
+      observacion: d.observacion,
+    };
+  }
+  const clasesEfectivas = Math.max(0, fechas.length - Object.keys(diasSinClase).length);
 
   const alumnos: FilaAusenciasAlumno[] = curso.alumnos.map((al) => {
     const porFecha: Record<string, "AUSENTE" | "JUSTIFICADA" | "TARDE"> = {};
@@ -129,6 +204,7 @@ export async function obtenerGrillaAusencias(
       const iso = toIsoDate(au.fecha);
       if (!fechasSet.has(iso)) continue;
       porFecha[iso] = au.tipo;
+      if (iso in diasSinClase) continue;
       if (au.tipo === "AUSENTE") ausentes++;
       else if (au.tipo === "JUSTIFICADA") justificadas++;
       else if (au.tipo === "TARDE") tardes++;
@@ -147,6 +223,8 @@ export async function obtenerGrillaAusencias(
   return {
     cuatrimestre,
     fechas,
+    diasSinClase,
+    clasesEfectivas,
     alumnos,
   };
 }
