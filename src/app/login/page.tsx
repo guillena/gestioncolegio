@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { GraduationCap, Lock, LogIn } from "lucide-react";
+import { ArrowLeft, GraduationCap, Lock, LogIn } from "lucide-react";
 
 function LoginForm() {
   const router = useRouter();
@@ -122,6 +122,15 @@ function LoginForm() {
               Crear cuenta
             </Link>
           </p>
+          <div className="flex justify-center">
+            <a
+              href="https://www.sinplanilla.com"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-[#475569] hover:text-[#2563EB] transition-colors"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Volver a sinplanilla.com</span>
+            </a>
+          </div>
           <div className="flex items-center justify-center gap-1.5 text-xs text-[#475569]">
             <Lock className="h-3.5 w-3.5" />
             <span>Acceso restringido para datos académicos</span>

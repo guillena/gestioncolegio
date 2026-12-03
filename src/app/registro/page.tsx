@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { GraduationCap, UserPlus } from "lucide-react";
+import { ArrowLeft, GraduationCap, UserPlus } from "lucide-react";
 
 export default function RegistroPage() {
   const router = useRouter();
@@ -177,11 +177,22 @@ export default function RegistroPage() {
           </button>
         </form>
 
-        <div className="text-center text-sm text-[#475569] border-t border-[#E2E8F0] pt-4">
-          ¿Ya tenés cuenta?{" "}
-          <Link href="/login" className="font-medium text-[#2563EB] hover:underline">
-            Iniciar sesión
-          </Link>
+        <div className="space-y-3 text-center text-sm text-[#475569] border-t border-[#E2E8F0] pt-4">
+          <p>
+            ¿Ya tenés cuenta?{" "}
+            <Link href="/login" className="font-medium text-[#2563EB] hover:underline">
+              Iniciar sesión
+            </Link>
+          </p>
+          <div className="flex justify-center">
+            <a
+              href="https://www.sinplanilla.com"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-[#475569] hover:text-[#2563EB] transition-colors"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Volver a sinplanilla.com</span>
+            </a>
+          </div>
         </div>
       </div>
     </div>
