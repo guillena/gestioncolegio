@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { GraduationCap, Lock, LogIn } from "lucide-react";
@@ -111,9 +112,20 @@ function LoginForm() {
           </button>
         </form>
 
-        <div className="flex items-center justify-center gap-1.5 text-xs text-[#475569] border-t border-[#E2E8F0] pt-4">
-          <Lock className="h-3.5 w-3.5" />
-          <span>Acceso restringido para datos académicos</span>
+        <div className="space-y-3 border-t border-[#E2E8F0] pt-4">
+          <p className="text-center text-sm text-[#475569]">
+            ¿Todavía no tenés cuenta?{" "}
+            <Link
+              href="/registro"
+              className="font-medium text-[#2563EB] hover:underline"
+            >
+              Crear cuenta
+            </Link>
+          </p>
+          <div className="flex items-center justify-center gap-1.5 text-xs text-[#475569]">
+            <Lock className="h-3.5 w-3.5" />
+            <span>Acceso restringido para datos académicos</span>
+          </div>
         </div>
       </div>
     </div>

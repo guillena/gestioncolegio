@@ -1,5 +1,6 @@
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/prisma";
+import { hashPassword } from "@/lib/password";
 import {
   DomainConflictError,
   crearCicloLectivo,
@@ -17,43 +18,49 @@ import {
 } from "@/lib/services/contents-and-grading";
 
 const suffix = `cont-${Date.now()}`;
-let cursoId = "";
-let instId = "";
-let cicloId = "";
+let usuarioId = "";
 let tipoId = "";
 
+beforeAll(async () => {
+  const u = await prisma.usuario.create({
+    data: {
+      nombre: "Test Cont",
+      login: `test_${suffix}`,
+      passwordHash: await hashPassword("TestPass123"),
+    },
+  });
+  usuarioId = u.id;
+});
+
 afterAll(async () => {
-  if (cursoId) await prisma.curso.deleteMany({ where: { id: cursoId } });
+  if (usuarioId) {
+    await prisma.curso.deleteMany({ where: { institucion: { usuarioId } } });
+    await prisma.usuario.deleteMany({ where: { id: usuarioId } });
+  }
   if (tipoId) await prisma.tipoActividad.deleteMany({ where: { id: tipoId } });
-  if (instId) await prisma.institucion.deleteMany({ where: { id: instId } });
-  if (cicloId) await prisma.cicloLectivo.deleteMany({ where: { id: cicloId } });
 });
 
 describe("Servicio contents-and-grading", () => {
   it("crea unidad V, tipo único, NAP, deduce C1/C2 por fecha y aplica redondeo .50 completo vs incompleto", async () => {
-    const inst = await crearInstitucion({ nombre: `Col Cont ${suffix}` });
-    instId = inst.id;
-
-    const anio = 2090 + Math.floor(Math.random() * 9);
-    const ciclo = await crearCicloLectivo({
+    const inst = await crearInstitucion(usuarioId, { nombre: `Col Cont ${suffix}` });
+    const anio = 2092;
+    const ciclo = await crearCicloLectivo(usuarioId, {
       anio,
       c1Inicio: `${anio}-03-01`,
       c1Fin: `${anio}-07-01`,
       c2Inicio: `${anio}-08-01`,
       c2Fin: `${anio}-12-01`,
     });
-    cicloId = ciclo.id;
 
-    const curso = await crearCurso({
+    const curso = await crearCurso(usuarioId, {
       institucionId: inst.id,
       cicloLectivoId: ciclo.id,
       anioEscolar: "2do",
       division: "2da",
       materia: "Geografía",
     });
-    cursoId = curso.id;
 
-    const u5 = await agregarSiguienteUnidadCurso(curso.id);
+    const u5 = await agregarSiguienteUnidadCurso(usuarioId, curso.id);
     expect(u5.romano).toBe("V");
 
     const tipo = await crearTipoActividad({ nombre: `Taller ${suffix}` });
@@ -62,13 +69,13 @@ describe("Servicio contents-and-grading", () => {
       crearTipoActividad({ nombre: `taller ${suffix}` })
     ).rejects.toThrow(DomainConflictError);
 
-    const nap = await crearNapCurso({
+    const nap = await crearNapCurso(usuarioId, {
       cursoId: curso.id,
       codigo: "NAP 1",
       descripcion: "Mapas temáticos",
     });
 
-    const c1 = await crearContenido({
+    const c1 = await crearContenido(usuarioId, {
       cursoId: curso.id,
       nombre: "Tema A",
       fecha: `${anio}-04-10`,
@@ -76,7 +83,7 @@ describe("Servicio contents-and-grading", () => {
       tipoActividadId: tipo.id,
       napId: nap.id,
     });
-    const c2 = await crearContenido({
+    const c2 = await crearContenido(usuarioId, {
       cursoId: curso.id,
       nombre: "Tema B",
       fecha: `${anio}-05-10`,
@@ -85,25 +92,34 @@ describe("Servicio contents-and-grading", () => {
       napId: nap.id,
     });
 
-    const alCompleto = await crearAlumno({
+    const alCompleto = await crearAlumno(usuarioId, {
       cursoId: curso.id,
       apellido: "Álvarez",
       nombre: "Sol",
     });
-    const alIncompleto = await crearAlumno({
+    const alIncompleto = await crearAlumno(usuarioId, {
       cursoId: curso.id,
       apellido: "Benítez",
       nombre: "Tomás",
     });
 
-    // Sol: 6.00 y 7.00 -> prom 6.50 completo -> 7 APROBADO
-    await registrarCalificacion({ alumnoId: alCompleto.id, contenidoId: c1.id, nota: 6.0 });
-    await registrarCalificacion({ alumnoId: alCompleto.id, contenidoId: c2.id, nota: 7.0 });
+    await registrarCalificacion(usuarioId, {
+      alumnoId: alCompleto.id,
+      contenidoId: c1.id,
+      nota: 6.0,
+    });
+    await registrarCalificacion(usuarioId, {
+      alumnoId: alCompleto.id,
+      contenidoId: c2.id,
+      nota: 7.0,
+    });
+    await registrarCalificacion(usuarioId, {
+      alumnoId: alIncompleto.id,
+      contenidoId: c1.id,
+      nota: 6.5,
+    });
 
-    // Tomás: solo 6.50 en c1 -> prom 6.50 incompleto -> 6 NO_APROBADO
-    await registrarCalificacion({ alumnoId: alIncompleto.id, contenidoId: c1.id, nota: 6.5 });
-
-    const grilla = await obtenerGrillaCalificaciones(curso.id);
+    const grilla = await obtenerGrillaCalificaciones(usuarioId, curso.id);
     expect(grilla!.contenidosC1).toHaveLength(2);
     expect(grilla!.contenidosC2).toHaveLength(0);
 

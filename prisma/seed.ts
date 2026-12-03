@@ -1,4 +1,5 @@
 import { PrismaClient, TipoAusencia } from "@prisma/client";
+import { hashPassword } from "../src/lib/password";
 
 const prisma = new PrismaClient();
 
@@ -8,6 +9,21 @@ function utcDate(iso: string): Date {
 }
 
 async function main() {
+  // 0. Usuario administrador por defecto
+  const adminLogin = (process.env.ADMIN_USERNAME?.trim() || "admin").toLowerCase();
+  const adminPassword = process.env.ADMIN_PASSWORD || "AlegriA687";
+  const adminHash = await hashPassword(adminPassword);
+
+  const adminUser = await prisma.usuario.upsert({
+    where: { login: adminLogin },
+    update: { passwordHash: adminHash },
+    create: {
+      nombre: "Administrador",
+      login: adminLogin,
+      passwordHash: adminHash,
+    },
+  });
+
   // 1. Tipos de actividad base (únicos)
   const tiposBase = [
     "Actividad de clase",
@@ -27,20 +43,22 @@ async function main() {
 
   // 2. Colegios / Instituciones
   const ees12 = await prisma.institucion.upsert({
-    where: { nombre: "EES N.º 12" },
+    where: { usuarioId_nombre: { usuarioId: adminUser.id, nombre: "EES N.º 12" } },
     update: {},
-    create: { nombre: "EES N.º 12" },
+    create: { usuarioId: adminUser.id, nombre: "EES N.º 12" },
   });
 
   await prisma.institucion.upsert({
-    where: { nombre: "Instituto San Martín" },
+    where: {
+      usuarioId_nombre: { usuarioId: adminUser.id, nombre: "Instituto San Martín" },
+    },
     update: {},
-    create: { nombre: "Instituto San Martín" },
+    create: { usuarioId: adminUser.id, nombre: "Instituto San Martín" },
   });
 
   // 3. Ciclo Lectivo 2026 con C1 y C2
   const ciclo2026 = await prisma.cicloLectivo.upsert({
-    where: { anio: 2026 },
+    where: { usuarioId_anio: { usuarioId: adminUser.id, anio: 2026 } },
     update: {
       c1Inicio: utcDate("2026-03-01"),
       c1Fin: utcDate("2026-07-01"),
@@ -48,6 +66,7 @@ async function main() {
       c2Fin: utcDate("2026-12-01"),
     },
     create: {
+      usuarioId: adminUser.id,
       anio: 2026,
       c1Inicio: utcDate("2026-03-01"),
       c1Fin: utcDate("2026-07-01"),
@@ -58,9 +77,15 @@ async function main() {
 
   // 4. Docente
   const docente = await prisma.docente.upsert({
-    where: { email: "laura.martinez@colegio.edu.ar" },
+    where: {
+      usuarioId_email: {
+        usuarioId: adminUser.id,
+        email: "laura.martinez@colegio.edu.ar",
+      },
+    },
     update: { apellido: "Martínez", nombre: "Laura", legajo: "DOC-104" },
     create: {
+      usuarioId: adminUser.id,
       apellido: "Martínez",
       nombre: "Laura",
       email: "laura.martinez@colegio.edu.ar",

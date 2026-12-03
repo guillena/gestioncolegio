@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
+import { getServerSession } from "@/lib/auth-server";
 import { formatFechaArgentina, toIsoDate } from "@/lib/domain/ciclo-lectivo";
 import { formatearNotaInforme } from "@/lib/domain/informe-final";
 import { obtenerInformeFinalCurso } from "@/lib/services/final-report";
@@ -11,8 +12,12 @@ export async function GET(
   request: NextRequest,
   context: { params: Promise<{ cursoId: string }> }
 ) {
+  const session = await getServerSession();
+  if (!session) {
+    return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  }
   const { cursoId } = await context.params;
-  const informe = await obtenerInformeFinalCurso(cursoId);
+  const informe = await obtenerInformeFinalCurso(session.uid, cursoId);
   if (!informe) {
     return NextResponse.json({ error: "Curso no encontrado" }, { status: 404 });
   }

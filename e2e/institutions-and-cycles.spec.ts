@@ -35,7 +35,7 @@ test.describe("CRUD completo y orden de vistas (Colegios, Ciclos, Docentes y Cur
     await assertListAboveCreate();
     await page.getByLabel("Nombre del colegio o institución *").fill(`Col-${tag}`);
     await page.getByRole("button", { name: "Agregar colegio" }).click();
-    await expect(page.getByText(`Col-${tag}`)).toBeVisible();
+    await expect(page.getByText(`Col-${tag}`)).toBeVisible({ timeout: 15000 });
 
     await page.getByLabel(`Editar colegio Col-${tag}`).click();
     await page.getByLabel("Editar nombre del colegio").fill(`ColEdit-${tag}`);

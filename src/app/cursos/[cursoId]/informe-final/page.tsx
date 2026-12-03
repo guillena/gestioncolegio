@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { CursoHeader } from "@/components/CursoHeader";
+import { requirePageSession } from "@/lib/auth-server";
 import { toIsoDate } from "@/lib/domain/ciclo-lectivo";
 import { obtenerCursoDetalle } from "@/lib/services/institutions-and-cycles";
 import { obtenerInformeFinalCurso } from "@/lib/services/final-report";
@@ -12,10 +13,11 @@ export default async function CursoInformeFinalPage({
 }: {
   params: Promise<{ cursoId: string }>;
 }) {
+  const session = await requirePageSession();
   const { cursoId } = await params;
   const [curso, informe] = await Promise.all([
-    obtenerCursoDetalle(cursoId),
-    obtenerInformeFinalCurso(cursoId),
+    obtenerCursoDetalle(session.uid, cursoId),
+    obtenerInformeFinalCurso(session.uid, cursoId),
   ]);
   if (!curso || !informe) notFound();
 

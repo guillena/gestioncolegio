@@ -48,18 +48,26 @@ const ALUMNOS_3RO_1RA: AlumnoSeed[] = [
 ];
 
 async function main() {
+  const adminLogin = (process.env.ADMIN_USERNAME?.trim() || "admin").toLowerCase();
+  const adminUser = await prisma.usuario.findUniqueOrThrow({
+    where: { login: adminLogin },
+  });
+
   // 1. Institución: EEST Nº 8
   const institucion = await prisma.institucion.upsert({
-    where: { nombre: "EEST Nº 8" },
+    where: {
+      usuarioId_nombre: { usuarioId: adminUser.id, nombre: "EEST Nº 8" },
+    },
     update: {},
-    create: { nombre: "EEST Nº 8" },
+    create: { usuarioId: adminUser.id, nombre: "EEST Nº 8" },
   });
 
   // 2. Ciclo Lectivo 2026 (mismas fechas que seed.ts)
   const ciclo2026 = await prisma.cicloLectivo.upsert({
-    where: { anio: 2026 },
+    where: { usuarioId_anio: { usuarioId: adminUser.id, anio: 2026 } },
     update: {},
     create: {
+      usuarioId: adminUser.id,
       anio: 2026,
       c1Inicio: utcDate("2026-03-01"),
       c1Fin: utcDate("2026-07-01"),
@@ -70,11 +78,12 @@ async function main() {
 
   // 3. Docente: Natalia Felicetti
   let docente = await prisma.docente.findFirst({
-    where: { apellido: "Felicetti", nombre: "Natalia" },
+    where: { usuarioId: adminUser.id, apellido: "Felicetti", nombre: "Natalia" },
   });
   if (!docente) {
     docente = await prisma.docente.create({
       data: {
+        usuarioId: adminUser.id,
         apellido: "Felicetti",
         nombre: "Natalia",
       },

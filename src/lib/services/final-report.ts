@@ -13,6 +13,10 @@ import {
   cursoInformeMetaSchema,
   informeFinalAlumnoSchema,
 } from "@/lib/validations/schemas";
+import {
+  assertAlumnoOwnership,
+  assertCursoOwnership,
+} from "@/lib/services/ownership";
 
 export interface InformeFinalCurso {
   curso: {
@@ -32,10 +36,11 @@ export interface InformeFinalCurso {
 }
 
 export async function obtenerInformeFinalCurso(
+  usuarioId: string,
   cursoId: string
 ): Promise<InformeFinalCurso | null> {
-  const curso = await prisma.curso.findUnique({
-    where: { id: cursoId },
+  const curso = await prisma.curso.findFirst({
+    where: { id: cursoId, institucion: { usuarioId } },
     include: {
       institucion: true,
       cicloLectivo: true,
@@ -141,8 +146,13 @@ export async function obtenerInformeFinalCurso(
   };
 }
 
-export async function actualizarCursoInformeMeta(cursoId: string, input: unknown) {
+export async function actualizarCursoInformeMeta(
+  usuarioId: string,
+  cursoId: string,
+  input: unknown
+) {
   const data = cursoInformeMetaSchema.parse(input);
+  await assertCursoOwnership(cursoId, usuarioId);
   return prisma.curso.update({
     where: { id: cursoId },
     data: {
@@ -152,8 +162,9 @@ export async function actualizarCursoInformeMeta(cursoId: string, input: unknown
   });
 }
 
-export async function guardarInformeFinalAlumno(input: unknown) {
+export async function guardarInformeFinalAlumno(usuarioId: string, input: unknown) {
   const data = informeFinalAlumnoSchema.parse(input);
+  await assertAlumnoOwnership(data.alumnoId, usuarioId);
   return prisma.informeFinalAlumno.upsert({
     where: { alumnoId: data.alumnoId },
     update: {

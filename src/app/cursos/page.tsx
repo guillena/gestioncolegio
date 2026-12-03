@@ -1,3 +1,4 @@
+import { requirePageSession } from "@/lib/auth-server";
 import {
   listarCiclosLectivos,
   listarCursos,
@@ -9,11 +10,12 @@ import { CursosClient } from "./CursosClient";
 export const dynamic = "force-dynamic";
 
 export default async function CursosPage() {
+  const session = await requirePageSession();
   const [cursos, instituciones, ciclos, docentes] = await Promise.all([
-    listarCursos(),
-    listarInstituciones(),
-    listarCiclosLectivos(),
-    listarDocentes(),
+    listarCursos(session.uid),
+    listarInstituciones(session.uid),
+    listarCiclosLectivos(session.uid),
+    listarDocentes(session.uid),
   ]);
 
   return (

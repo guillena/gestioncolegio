@@ -18,6 +18,11 @@ import {
   tipoActividadSchema,
 } from "@/lib/validations/schemas";
 import { DomainConflictError } from "@/lib/services/institutions-and-cycles";
+import {
+  assertAlumnoOwnership,
+  assertContenidoOwnership,
+  assertCursoOwnership,
+} from "@/lib/services/ownership";
 
 export async function listarTiposActividad() {
   return prisma.tipoActividad.findMany({
@@ -40,7 +45,8 @@ export async function crearTipoActividad(input: unknown) {
   return prisma.tipoActividad.create({ data: { nombre: data.nombre } });
 }
 
-export async function agregarSiguienteUnidadCurso(cursoId: string) {
+export async function agregarSiguienteUnidadCurso(usuarioId: string, cursoId: string) {
+  await assertCursoOwnership(cursoId, usuarioId);
   const ultima = await prisma.unidad.findFirst({
     where: { cursoId },
     orderBy: { numero: "desc" },
@@ -55,8 +61,9 @@ export async function agregarSiguienteUnidadCurso(cursoId: string) {
   };
 }
 
-export async function crearNapCurso(input: unknown) {
+export async function crearNapCurso(usuarioId: string, input: unknown) {
   const data = napSchema.parse(input);
+  await assertCursoOwnership(data.cursoId, usuarioId);
   try {
     return await prisma.nap.create({ data });
   } catch (err) {
@@ -69,8 +76,9 @@ export async function crearNapCurso(input: unknown) {
   }
 }
 
-export async function crearContenido(input: unknown) {
+export async function crearContenido(usuarioId: string, input: unknown) {
   const data = contenidoSchema.parse(input);
+  await assertCursoOwnership(data.cursoId, usuarioId);
   return prisma.contenido.create({
     data: {
       cursoId: data.cursoId,
@@ -88,12 +96,15 @@ export async function crearContenido(input: unknown) {
   });
 }
 
-export async function eliminarContenido(id: string) {
+export async function eliminarContenido(usuarioId: string, id: string) {
+  await assertContenidoOwnership(id, usuarioId);
   return prisma.contenido.delete({ where: { id } });
 }
 
-export async function registrarCalificacion(input: unknown) {
+export async function registrarCalificacion(usuarioId: string, input: unknown) {
   const data = calificacionSchema.parse(input);
+  await assertAlumnoOwnership(data.alumnoId, usuarioId);
+  await assertContenidoOwnership(data.contenidoId, usuarioId);
   return prisma.calificacion.upsert({
     where: {
       alumnoId_contenidoId: {
@@ -110,7 +121,13 @@ export async function registrarCalificacion(input: unknown) {
   });
 }
 
-export async function eliminarCalificacion(alumnoId: string, contenidoId: string) {
+export async function eliminarCalificacion(
+  usuarioId: string,
+  alumnoId: string,
+  contenidoId: string
+) {
+  await assertAlumnoOwnership(alumnoId, usuarioId);
+  await assertContenidoOwnership(contenidoId, usuarioId);
   return prisma.calificacion.deleteMany({
     where: { alumnoId, contenidoId },
   });
@@ -145,10 +162,11 @@ export interface GrillaCalificacionesCurso {
 }
 
 export async function obtenerGrillaCalificaciones(
+  usuarioId: string,
   cursoId: string
 ): Promise<GrillaCalificacionesCurso | null> {
-  const curso = await prisma.curso.findUnique({
-    where: { id: cursoId },
+  const curso = await prisma.curso.findFirst({
+    where: { id: cursoId, institucion: { usuarioId } },
     include: {
       cicloLectivo: true,
       alumnos: { orderBy: [{ apellido: "asc" }, { nombre: "asc" }] },

@@ -1,5 +1,6 @@
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { prisma } from "@/lib/prisma";
+import { hashPassword } from "@/lib/password";
 import {
   crearCicloLectivo,
   crearCurso,
@@ -19,35 +20,41 @@ import {
 } from "@/lib/services/final-report";
 
 const suffix = `rep-${Date.now()}`;
-let cursoId = "";
-let instId = "";
-let cicloId = "";
+let usuarioId = "";
 let tipoId = "";
 
+beforeAll(async () => {
+  const u = await prisma.usuario.create({
+    data: {
+      nombre: "Test Rep",
+      login: `test_${suffix}`,
+      passwordHash: await hashPassword("TestPass123"),
+    },
+  });
+  usuarioId = u.id;
+});
+
 afterAll(async () => {
-  if (cursoId) await prisma.curso.deleteMany({ where: { id: cursoId } });
+  if (usuarioId) {
+    await prisma.curso.deleteMany({ where: { institucion: { usuarioId } } });
+    await prisma.usuario.deleteMany({ where: { id: usuarioId } });
+  }
   if (tipoId) await prisma.tipoActividad.deleteMany({ where: { id: tipoId } });
-  if (instId) await prisma.institucion.deleteMany({ where: { id: instId } });
-  if (cicloId) await prisma.cicloLectivo.deleteMany({ where: { id: cicloId } });
 });
 
 describe("Servicio final-report", () => {
   it("consolida TEA/TEP, intensificación C1, CALIF. FINAL y cuenta únicamente AUSENTE", async () => {
-    const inst = await crearInstitucion({ nombre: `Col Rep ${suffix}` });
-    instId = inst.id;
-
-    const ultimoCiclo = await prisma.cicloLectivo.findFirst({ orderBy: { anio: "desc" } });
-    const anio = Math.min(2099, Math.max(2085, (ultimoCiclo?.anio ?? 2084) + 1));
-    const ciclo = await crearCicloLectivo({
+    const inst = await crearInstitucion(usuarioId, { nombre: `Col Rep ${suffix}` });
+    const anio = 2088;
+    const ciclo = await crearCicloLectivo(usuarioId, {
       anio,
       c1Inicio: `${anio}-03-01`,
       c1Fin: `${anio}-07-01`,
       c2Inicio: `${anio}-08-01`,
       c2Fin: `${anio}-12-01`,
     });
-    cicloId = ciclo.id;
 
-    const curso = await crearCurso({
+    const curso = await crearCurso(usuarioId, {
       institucionId: inst.id,
       cicloLectivoId: ciclo.id,
       anioEscolar: "3ro",
@@ -55,22 +62,21 @@ describe("Servicio final-report", () => {
       materia: "Geografía III",
       horarios: [{ diaSemana: 2, horaInicio: "15:15", horaFin: "17:15" }],
     });
-    cursoId = curso.id;
 
-    await actualizarCursoInformeMeta(curso.id, {
+    await actualizarCursoInformeMeta(usuarioId, curso.id, {
       preceptor: "Edith G.",
       clasesEfectivas: 20,
     });
 
     const tipo = await crearTipoActividad({ nombre: `EvalRep-${suffix}` });
     tipoId = tipo.id;
-    const nap = await crearNapCurso({
+    const nap = await crearNapCurso(usuarioId, {
       cursoId: curso.id,
       codigo: "NAP 1",
       descripcion: "Análisis regional",
     });
 
-    const c1 = await crearContenido({
+    const c1 = await crearContenido(usuarioId, {
       cursoId: curso.id,
       nombre: "Tema C1",
       fecha: `${anio}-04-10`,
@@ -78,7 +84,7 @@ describe("Servicio final-report", () => {
       tipoActividadId: tipo.id,
       napId: nap.id,
     });
-    const c2 = await crearContenido({
+    const c2 = await crearContenido(usuarioId, {
       cursoId: curso.id,
       nombre: "Tema C2",
       fecha: `${anio}-09-10`,
@@ -87,29 +93,56 @@ describe("Servicio final-report", () => {
       napId: nap.id,
     });
 
-    const al = await crearAlumno({
+    const al = await crearAlumno(usuarioId, {
       cursoId: curso.id,
       apellido: "Abrego",
       nombre: "Nahiara",
       documento: "52194420",
     });
 
-    await registrarCalificacion({ alumnoId: al.id, contenidoId: c1.id, nota: 6 });
-    await registrarCalificacion({ alumnoId: al.id, contenidoId: c2.id, nota: 9 });
+    await registrarCalificacion(usuarioId, {
+      alumnoId: al.id,
+      contenidoId: c1.id,
+      nota: 6,
+    });
+    await registrarCalificacion(usuarioId, {
+      alumnoId: al.id,
+      contenidoId: c2.id,
+      nota: 9,
+    });
 
-    // 2 AUSENTE + 1 JUSTIFICADA + 1 TARDE en C1 -> debe contar SOLO 2 en INAS 1 CUAT
-    await registrarAusencia({ alumnoId: al.id, cursoId: curso.id, fecha: `${anio}-03-05`, tipo: "AUSENTE" });
-    await registrarAusencia({ alumnoId: al.id, cursoId: curso.id, fecha: `${anio}-03-12`, tipo: "AUSENTE" });
-    await registrarAusencia({ alumnoId: al.id, cursoId: curso.id, fecha: `${anio}-03-19`, tipo: "JUSTIFICADA" });
-    await registrarAusencia({ alumnoId: al.id, cursoId: curso.id, fecha: `${anio}-03-26`, tipo: "TARDE" });
+    await registrarAusencia(usuarioId, {
+      alumnoId: al.id,
+      cursoId: curso.id,
+      fecha: `${anio}-03-05`,
+      tipo: "AUSENTE",
+    });
+    await registrarAusencia(usuarioId, {
+      alumnoId: al.id,
+      cursoId: curso.id,
+      fecha: `${anio}-03-12`,
+      tipo: "AUSENTE",
+    });
+    await registrarAusencia(usuarioId, {
+      alumnoId: al.id,
+      cursoId: curso.id,
+      fecha: `${anio}-03-19`,
+      tipo: "JUSTIFICADA",
+    });
+    await registrarAusencia(usuarioId, {
+      alumnoId: al.id,
+      cursoId: curso.id,
+      fecha: `${anio}-03-26`,
+      tipo: "TARDE",
+    });
 
-    await guardarInformeFinalAlumno({
+    await guardarInformeFinalAlumno(usuarioId, {
       alumnoId: al.id,
       intenC1: 7,
       observaciones: "Excelente progreso",
     });
 
-    const informe = await obtenerInformeFinalCurso(curso.id);
+    const informe = await obtenerInformeFinalCurso(usuarioId, curso.id);
     expect(informe).not.toBeNull();
     expect(informe!.curso.preceptor).toBe("Edith G.");
     expect(informe!.curso.clasesEfectivas).toBe(20);

@@ -12,6 +12,7 @@ import {
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  UserCircle,
   Users,
   X,
 } from "lucide-react";
@@ -44,7 +45,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  if (pathname === "/login") {
+  if (pathname === "/login" || pathname === "/registro") {
     return <>{children}</>;
   }
 
@@ -194,7 +195,22 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             })}
           </nav>
 
-          <div className="border-t border-[#E2E8F0] p-3">
+          <div className="border-t border-[#E2E8F0] p-3 space-y-1">
+            <Link
+              href="/cuenta"
+              title="Mi cuenta"
+              onClick={() => setDrawerOpen(false)}
+              className={`flex items-center rounded-lg py-2 text-sm font-medium transition-colors ${
+                collapsed ? "lg:justify-center lg:px-2 gap-3 px-3" : "gap-3 px-3"
+              } ${
+                isActive("/cuenta")
+                  ? "bg-blue-50 text-[#2563EB]"
+                  : "text-[#475569] hover:bg-slate-100 hover:text-[#0F172A]"
+              }`}
+            >
+              <UserCircle className="h-4 w-4 shrink-0" />
+              <span className={collapsed ? "lg:hidden" : ""}>Mi cuenta</span>
+            </Link>
             <button
               type="button"
               onClick={handleLogout}

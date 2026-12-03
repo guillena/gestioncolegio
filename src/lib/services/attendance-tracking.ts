@@ -6,13 +6,19 @@ import {
   toIsoDate,
 } from "@/lib/domain/ciclo-lectivo";
 import { alumnoSchema, ausenciaSchema } from "@/lib/validations/schemas";
+import {
+  assertAlumnoOwnership,
+  assertCursoOwnership,
+} from "@/lib/services/ownership";
 
-export async function crearAlumno(input: unknown) {
+export async function crearAlumno(usuarioId: string, input: unknown) {
   const data = alumnoSchema.parse(input);
+  await assertCursoOwnership(data.cursoId, usuarioId);
   return prisma.alumno.create({ data });
 }
 
 export async function actualizarAlumno(
+  usuarioId: string,
   id: string,
   input: { apellido: string; nombre: string; documento?: string }
 ) {
@@ -21,6 +27,7 @@ export async function actualizarAlumno(
   if (!apellido || !nombre) {
     throw new RangeError("El apellido y el nombre del alumno son obligatorios.");
   }
+  await assertAlumnoOwnership(id, usuarioId);
   return prisma.alumno.update({
     where: { id },
     data: {
@@ -31,12 +38,15 @@ export async function actualizarAlumno(
   });
 }
 
-export async function eliminarAlumno(id: string) {
+export async function eliminarAlumno(usuarioId: string, id: string) {
+  await assertAlumnoOwnership(id, usuarioId);
   return prisma.alumno.delete({ where: { id } });
 }
 
-export async function registrarAusencia(input: unknown) {
+export async function registrarAusencia(usuarioId: string, input: unknown) {
   const data = ausenciaSchema.parse(input);
+  await assertCursoOwnership(data.cursoId, usuarioId);
+  await assertAlumnoOwnership(data.alumnoId, usuarioId);
   const fecha = parseUtcDate(data.fecha);
   return prisma.ausencia.upsert({
     where: {
@@ -55,7 +65,12 @@ export async function registrarAusencia(input: unknown) {
   });
 }
 
-export async function eliminarAusencia(alumnoId: string, fechaIso: string) {
+export async function eliminarAusencia(
+  usuarioId: string,
+  alumnoId: string,
+  fechaIso: string
+) {
+  await assertAlumnoOwnership(alumnoId, usuarioId);
   return prisma.ausencia.deleteMany({
     where: {
       alumnoId,
@@ -84,11 +99,12 @@ export interface GrillaAusenciasCurso {
 }
 
 export async function obtenerGrillaAusencias(
+  usuarioId: string,
   cursoId: string,
   cuatrimestre: 1 | 2
 ): Promise<GrillaAusenciasCurso | null> {
-  const curso = await prisma.curso.findUnique({
-    where: { id: cursoId },
+  const curso = await prisma.curso.findFirst({
+    where: { id: cursoId, institucion: { usuarioId } },
     include: {
       cicloLectivo: true,
       horarios: true,

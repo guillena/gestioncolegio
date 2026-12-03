@@ -1,7 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { SESSION_COOKIE_NAME, verifySessionToken } from "@/lib/auth";
 
-const PUBLIC_PATHS = ["/login", "/api/auth/login", "/api/auth/logout"];
+const PUBLIC_PATHS = [
+  "/login",
+  "/registro",
+  "/api/auth/login",
+  "/api/auth/register",
+  "/api/auth/logout",
+];
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
@@ -19,8 +25,8 @@ export async function middleware(request: NextRequest) {
   const session = await verifySessionToken(token);
 
   if (PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
-    // Si ya está logueado e intenta entrar a /login, ir al inicio
-    if (pathname === "/login" && session) {
+    // Si ya está logueado e intenta entrar a /login o /registro, ir al inicio
+    if ((pathname === "/login" || pathname === "/registro") && session) {
       return NextResponse.redirect(new URL("/", request.url));
     }
     return NextResponse.next();

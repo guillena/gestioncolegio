@@ -30,13 +30,19 @@ npx prisma db seed
 npm run dev
 ```
 
+## Cuentas multiusuario (multicolegio)
+
+- Cada cuenta registrada (`/registro`) dispone de su propio espacio aislado con todos los módulos de la plataforma.
+- Al registrarse se crean automáticamente el colegio inicial indicado y el ciclo lectivo del año en curso (editables luego).
+- Desde **Mi cuenta** (`/cuenta`) cada usuario puede actualizar su nombre, login y contraseña.
+
 ## Variables de entorno (local y Railway)
 
 Configurar en `.env` (local) y en **Variables** del servicio en Railway:
 
 - `DATABASE_URL`: cadena de conexión a PostgreSQL
-- `ADMIN_USERNAME`: usuario administrador (ej. `admin`)
-- `ADMIN_PASSWORD`: contraseña del administrador
+- `ADMIN_USERNAME`: usuario administrador inicial para seed/migración (ej. `admin`)
+- `ADMIN_PASSWORD`: contraseña inicial del administrador
 - `AUTH_SECRET`: secreto aleatorio (mín. 32 caracteres) para firmar la cookie `HttpOnly` HMAC-SHA256
 
 ## Pruebas y verificación

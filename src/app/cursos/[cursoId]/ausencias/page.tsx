@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { CursoHeader } from "@/components/CursoHeader";
+import { requirePageSession } from "@/lib/auth-server";
 import { obtenerCursoDetalle } from "@/lib/services/institutions-and-cycles";
 import { obtenerGrillaAusencias } from "@/lib/services/attendance-tracking";
 import { AusenciasClient } from "./AusenciasClient";
@@ -11,11 +12,12 @@ export default async function CursoAusenciasPage({
 }: {
   params: Promise<{ cursoId: string }>;
 }) {
+  const session = await requirePageSession();
   const { cursoId } = await params;
   const [curso, grillaC1, grillaC2] = await Promise.all([
-    obtenerCursoDetalle(cursoId),
-    obtenerGrillaAusencias(cursoId, 1),
-    obtenerGrillaAusencias(cursoId, 2),
+    obtenerCursoDetalle(session.uid, cursoId),
+    obtenerGrillaAusencias(session.uid, cursoId, 1),
+    obtenerGrillaAusencias(session.uid, cursoId, 2),
   ]);
   if (!curso || !grillaC1 || !grillaC2) notFound();
 

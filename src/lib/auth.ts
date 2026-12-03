@@ -2,6 +2,7 @@ export const SESSION_COOKIE_NAME = "gestion_colegio_session";
 export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 7; // 7 días
 
 export interface SessionPayload {
+  uid: string;
   sub: string;
   exp: number;
 }
@@ -74,7 +75,7 @@ export function validateAdminCredentials(
 }
 
 export async function createSessionToken(
-  username: string,
+  user: { id: string; login: string },
   secret?: string,
   nowMs: number = Date.now()
 ): Promise<string> {
@@ -83,7 +84,8 @@ export async function createSessionToken(
     throw new Error("AUTH_SECRET no está configurado.");
   }
   const payload: SessionPayload = {
-    sub: username,
+    uid: user.id,
+    sub: user.login,
     exp: Math.floor(nowMs / 1000) + SESSION_MAX_AGE_SECONDS,
   };
   const encodedPayload = toBase64Url(encoder.encode(JSON.stringify(payload)));
@@ -114,7 +116,13 @@ export async function verifySessionToken(
 
   try {
     const parsed = JSON.parse(new TextDecoder().decode(rawBytes)) as SessionPayload;
-    if (!parsed || typeof parsed.sub !== "string" || typeof parsed.exp !== "number") {
+    if (
+      !parsed ||
+      typeof parsed.uid !== "string" ||
+      parsed.uid.length === 0 ||
+      typeof parsed.sub !== "string" ||
+      typeof parsed.exp !== "number"
+    ) {
       return null;
     }
     if (parsed.exp <= Math.floor(nowMs / 1000)) {

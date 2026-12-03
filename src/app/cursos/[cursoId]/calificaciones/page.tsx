@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { CursoHeader } from "@/components/CursoHeader";
+import { requirePageSession } from "@/lib/auth-server";
 import { toIsoDate } from "@/lib/domain/ciclo-lectivo";
 import { obtenerCursoDetalle } from "@/lib/services/institutions-and-cycles";
 import {
@@ -15,11 +16,12 @@ export default async function CursoCalificacionesPage({
 }: {
   params: Promise<{ cursoId: string }>;
 }) {
+  const session = await requirePageSession();
   const { cursoId } = await params;
   const [curso, tipos, grilla] = await Promise.all([
-    obtenerCursoDetalle(cursoId),
+    obtenerCursoDetalle(session.uid, cursoId),
     listarTiposActividad(),
-    obtenerGrillaCalificaciones(cursoId),
+    obtenerGrillaCalificaciones(session.uid, cursoId),
   ]);
   if (!curso || !grilla) notFound();
 

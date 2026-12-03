@@ -13,17 +13,36 @@ enum TipoAusencia {
   TARDE
 }
 
+model Usuario {
+  id            String         @id @default(cuid())
+  nombre        String
+  login         String         @unique
+  passwordHash  String
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  instituciones Institucion[]
+  ciclos        CicloLectivo[]
+  docentes      Docente[]
+}
+
 model Institucion {
   id        String   @id @default(cuid())
-  nombre    String   @unique
+  usuarioId String
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  nombre    String
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   cursos    Curso[]
+
+  @@unique([usuarioId, nombre])
+  @@index([usuarioId])
 }
 
 model CicloLectivo {
   id        String   @id @default(cuid())
-  anio      Int      @unique
+  usuarioId String
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+  anio      Int
   c1Inicio  DateTime @db.Date
   c1Fin     DateTime @db.Date
   c2Inicio  DateTime @db.Date
@@ -31,17 +50,25 @@ model CicloLectivo {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   cursos    Curso[]
+
+  @@unique([usuarioId, anio])
+  @@index([usuarioId])
 }
 
 model Docente {
   id        String   @id @default(cuid())
+  usuarioId String
+  usuario   Usuario  @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
   apellido  String
   nombre    String
-  email     String?  @unique
+  email     String?
   legajo    String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   cursos    Curso[]
+
+  @@unique([usuarioId, email])
+  @@index([usuarioId])
 }
 
 model Curso {

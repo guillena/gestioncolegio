@@ -8,6 +8,13 @@ import {
   horarioCursadaSchema,
   institucionSchema,
 } from "@/lib/validations/schemas";
+import {
+  assertCicloOwnership,
+  assertCursoOwnership,
+  assertDocenteOwnership,
+  assertHorarioOwnership,
+  assertInstitucionOwnership,
+} from "@/lib/services/ownership";
 
 export class DomainConflictError extends Error {
   constructor(message: string) {
@@ -16,8 +23,9 @@ export class DomainConflictError extends Error {
   }
 }
 
-export async function listarInstituciones() {
+export async function listarInstituciones(usuarioId: string) {
   return prisma.institucion.findMany({
+    where: { usuarioId },
     orderBy: { nombre: "asc" },
     include: {
       _count: { select: { cursos: true } },
@@ -25,10 +33,12 @@ export async function listarInstituciones() {
   });
 }
 
-export async function crearInstitucion(input: unknown) {
+export async function crearInstitucion(usuarioId: string, input: unknown) {
   const data = institucionSchema.parse(input);
   try {
-    return await prisma.institucion.create({ data });
+    return await prisma.institucion.create({
+      data: { ...data, usuarioId },
+    });
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
       throw new DomainConflictError(`Ya existe una institución llamada "${data.nombre}".`);
@@ -37,8 +47,13 @@ export async function crearInstitucion(input: unknown) {
   }
 }
 
-export async function actualizarInstitucion(id: string, input: unknown) {
+export async function actualizarInstitucion(
+  usuarioId: string,
+  id: string,
+  input: unknown
+) {
   const data = institucionSchema.parse(input);
+  await assertInstitucionOwnership(id, usuarioId);
   try {
     return await prisma.institucion.update({
       where: { id },
@@ -52,7 +67,8 @@ export async function actualizarInstitucion(id: string, input: unknown) {
   }
 }
 
-export async function eliminarInstitucion(id: string) {
+export async function eliminarInstitucion(usuarioId: string, id: string) {
+  await assertInstitucionOwnership(id, usuarioId);
   const cursosCount = await prisma.curso.count({ where: { institucionId: id } });
   if (cursosCount > 0) {
     throw new DomainConflictError(
@@ -62,8 +78,9 @@ export async function eliminarInstitucion(id: string) {
   return prisma.institucion.delete({ where: { id } });
 }
 
-export async function listarCiclosLectivos() {
+export async function listarCiclosLectivos(usuarioId: string) {
   const ciclos = await prisma.cicloLectivo.findMany({
+    where: { usuarioId },
     orderBy: { anio: "desc" },
     include: {
       _count: { select: { cursos: true } },
@@ -78,11 +95,12 @@ export async function listarCiclosLectivos() {
   }));
 }
 
-export async function crearCicloLectivo(input: unknown) {
+export async function crearCicloLectivo(usuarioId: string, input: unknown) {
   const data = cicloLectivoSchema.parse(input);
   try {
     return await prisma.cicloLectivo.create({
       data: {
+        usuarioId,
         anio: data.anio,
         c1Inicio: parseUtcDate(data.c1Inicio),
         c1Fin: parseUtcDate(data.c1Fin),
@@ -98,8 +116,13 @@ export async function crearCicloLectivo(input: unknown) {
   }
 }
 
-export async function actualizarCicloLectivo(id: string, input: unknown) {
+export async function actualizarCicloLectivo(
+  usuarioId: string,
+  id: string,
+  input: unknown
+) {
   const data = cicloLectivoSchema.parse(input);
+  await assertCicloOwnership(id, usuarioId);
   try {
     return await prisma.cicloLectivo.update({
       where: { id },
@@ -119,7 +142,8 @@ export async function actualizarCicloLectivo(id: string, input: unknown) {
   }
 }
 
-export async function eliminarCicloLectivo(id: string) {
+export async function eliminarCicloLectivo(usuarioId: string, id: string) {
+  await assertCicloOwnership(id, usuarioId);
   const cursosCount = await prisma.curso.count({ where: { cicloLectivoId: id } });
   if (cursosCount > 0) {
     throw new DomainConflictError(
@@ -129,8 +153,9 @@ export async function eliminarCicloLectivo(id: string) {
   return prisma.cicloLectivo.delete({ where: { id } });
 }
 
-export async function listarDocentes() {
+export async function listarDocentes(usuarioId: string) {
   return prisma.docente.findMany({
+    where: { usuarioId },
     orderBy: [{ apellido: "asc" }, { nombre: "asc" }],
     include: {
       cursos: {
@@ -144,10 +169,12 @@ export async function listarDocentes() {
   });
 }
 
-export async function crearDocente(input: unknown) {
+export async function crearDocente(usuarioId: string, input: unknown) {
   const data = docenteSchema.parse(input);
   try {
-    return await prisma.docente.create({ data });
+    return await prisma.docente.create({
+      data: { ...data, usuarioId },
+    });
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {
       throw new DomainConflictError("Ya existe un docente con ese correo electrónico.");
@@ -156,8 +183,9 @@ export async function crearDocente(input: unknown) {
   }
 }
 
-export async function actualizarDocente(id: string, input: unknown) {
+export async function actualizarDocente(usuarioId: string, id: string, input: unknown) {
   const data = docenteSchema.parse(input);
+  await assertDocenteOwnership(id, usuarioId);
   try {
     return await prisma.docente.update({
       where: { id },
@@ -176,16 +204,21 @@ export async function actualizarDocente(id: string, input: unknown) {
   }
 }
 
-export async function eliminarDocente(id: string) {
+export async function eliminarDocente(usuarioId: string, id: string) {
+  await assertDocenteOwnership(id, usuarioId);
   return prisma.docente.delete({ where: { id } });
 }
 
-export async function listarCursos(filtros?: {
-  institucionId?: string;
-  cicloLectivoId?: string;
-}) {
+export async function listarCursos(
+  usuarioId: string,
+  filtros?: {
+    institucionId?: string;
+    cicloLectivoId?: string;
+  }
+) {
   return prisma.curso.findMany({
     where: {
+      institucion: { usuarioId },
       institucionId: filtros?.institucionId || undefined,
       cicloLectivoId: filtros?.cicloLectivoId || undefined,
     },
@@ -208,9 +241,9 @@ export async function listarCursos(filtros?: {
   });
 }
 
-export async function obtenerCursoDetalle(cursoId: string) {
-  const curso = await prisma.curso.findUnique({
-    where: { id: cursoId },
+export async function obtenerCursoDetalle(usuarioId: string, cursoId: string) {
+  const curso = await prisma.curso.findFirst({
+    where: { id: cursoId, institucion: { usuarioId } },
     include: {
       institucion: true,
       cicloLectivo: true,
@@ -224,8 +257,13 @@ export async function obtenerCursoDetalle(cursoId: string) {
   return curso;
 }
 
-export async function crearCurso(input: unknown) {
+export async function crearCurso(usuarioId: string, input: unknown) {
   const data = cursoSchema.parse(input);
+  await assertInstitucionOwnership(data.institucionId, usuarioId);
+  await assertCicloOwnership(data.cicloLectivoId, usuarioId);
+  if (data.docenteId) {
+    await assertDocenteOwnership(data.docenteId, usuarioId);
+  }
   try {
     return await prisma.curso.create({
       data: {
@@ -270,8 +308,13 @@ export async function crearCurso(input: unknown) {
   }
 }
 
-export async function agregarHorarioCurso(cursoId: string, input: unknown) {
+export async function agregarHorarioCurso(
+  usuarioId: string,
+  cursoId: string,
+  input: unknown
+) {
   const data = horarioCursadaSchema.parse(input);
+  await assertCursoOwnership(cursoId, usuarioId);
   return prisma.horarioCursada.create({
     data: {
       cursoId,
@@ -282,12 +325,19 @@ export async function agregarHorarioCurso(cursoId: string, input: unknown) {
   });
 }
 
-export async function eliminarHorarioCurso(horarioId: string) {
+export async function eliminarHorarioCurso(usuarioId: string, horarioId: string) {
+  await assertHorarioOwnership(horarioId, usuarioId);
   return prisma.horarioCursada.delete({ where: { id: horarioId } });
 }
 
-export async function actualizarCurso(id: string, input: unknown) {
+export async function actualizarCurso(usuarioId: string, id: string, input: unknown) {
   const data = cursoSchema.parse(input);
+  await assertCursoOwnership(id, usuarioId);
+  await assertInstitucionOwnership(data.institucionId, usuarioId);
+  await assertCicloOwnership(data.cicloLectivoId, usuarioId);
+  if (data.docenteId) {
+    await assertDocenteOwnership(data.docenteId, usuarioId);
+  }
   try {
     return await prisma.$transaction(async (tx) => {
       await tx.horarioCursada.deleteMany({ where: { cursoId: id } });
@@ -329,6 +379,7 @@ export async function actualizarCurso(id: string, input: unknown) {
   }
 }
 
-export async function eliminarCurso(id: string) {
+export async function eliminarCurso(usuarioId: string, id: string) {
+  await assertCursoOwnership(id, usuarioId);
   return prisma.curso.delete({ where: { id } });
 }
