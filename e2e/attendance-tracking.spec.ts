@@ -15,7 +15,8 @@ test.describe("Toma rápida de Ausencias y alta compartida de Alumnos", () => {
       .locator("article", { hasText: "EES N.º 12" })
       .filter({ hasText: "2do 2da — Geografía" })
       .first();
-    await cursoSeed.getByRole("link", { name: "Ausencias" }).click();
+    await cursoSeed.getByRole("link").click();
+    await expect(page).toHaveURL(/\/ausencias$/, { timeout: 15000 });
 
     await expect(page.getByRole("button", { name: /1\.º Cuatrimestre \(18 clases\)/ })).toBeVisible();
 

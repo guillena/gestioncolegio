@@ -15,7 +15,10 @@ test.describe("Grilla de Contenidos y Calificaciones con redondeo escolar", () =
       .locator("article", { hasText: "EES N.º 12" })
       .filter({ hasText: "2do 2da — Geografía" })
       .first();
-    await cursoSeed.getByRole("link", { name: "Calificaciones" }).click();
+    await cursoSeed.getByRole("link").click();
+    await expect(page).toHaveURL(/\/ausencias$/);
+    await page.getByRole("link", { name: "Calificaciones", exact: true }).click();
+    await expect(page).toHaveURL(/\/calificaciones$/);
 
     // Verificar casos semilla en C1:
     // María Gómez: 6.00 y 7.00 -> prom 6.50 completo -> 7 Aprobado

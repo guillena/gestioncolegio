@@ -1,29 +1,20 @@
 import { expect, test } from "@playwright/test";
 import { loginAsAdmin } from "./helpers/auth";
 
-test.describe("CRUD completo y orden de vistas (Colegios, Ciclos, Docentes y Cursos)", () => {
+test.describe("Vistas minimalistas y CRUD en modal (Colegios, Ciclos, Docentes y Cursos)", () => {
   test.beforeEach(async ({ page }) => {
     await loginAsAdmin(page);
   });
-  test("muestra listado arriba y creación abajo, iguala botones de curso y valida edición/borrado completo", async ({
+
+  test("oculta el alta al iniciar, opera en modal centrado, muestra cards minimalistas y entra al curso al hacer clic", async ({
     page,
   }) => {
     test.setTimeout(60000);
     const tag = `${Date.now()}-${test.info().project.name}`;
-    const anio =
-      2050 + (test.info().project.name === "mobile" ? 1 : 0) + (Date.now() % 30);
 
-    // Helper: verifica que items-list esté visualmente arriba de create-card
-    const assertListAboveCreate = async () => {
-      const listBox = await page.getByTestId("items-list").boundingBox();
-      const createBox = await page.getByTestId("create-card").boundingBox();
-      expect(listBox).not.toBeNull();
-      expect(createBox).not.toBeNull();
-      expect(listBox!.y).toBeLessThan(createBox!.y);
-    };
-
-    // 1. Colegios: orden + colapsar/ampliar menú en desktop + alta + edición
+    // 1. Colegios: sin formulario visible al iniciar + sidebar desktop + alta/edición en modal
     await page.goto("/colegios");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     if (test.info().project.name === "desktop") {
       const sidebar = page.getByTestId("sidebar");
       await expect(sidebar).toHaveAttribute("data-collapsed", "false");
@@ -32,72 +23,116 @@ test.describe("CRUD completo y orden de vistas (Colegios, Ciclos, Docentes y Cur
       await page.getByLabel("Ampliar menú").click();
       await expect(sidebar).toHaveAttribute("data-collapsed", "false");
     }
-    await assertListAboveCreate();
+
+    // Probar cierre con Escape sin crear
+    await page.getByRole("button", { name: "Nuevo colegio" }).first().click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    // Crear colegio desde modal
+    await page.getByRole("button", { name: "Nuevo colegio" }).first().click();
     await page.getByLabel("Nombre del colegio o institución *").fill(`Col-${tag}`);
     await page.getByRole("button", { name: "Agregar colegio" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByText(`Col-${tag}`)).toBeVisible({ timeout: 15000 });
 
+    // Editar colegio desde modal (botón ícono)
     await page.getByLabel(`Editar colegio Col-${tag}`).click();
-    await page.getByLabel("Editar nombre del colegio").fill(`ColEdit-${tag}`);
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.getByLabel("Nombre del colegio o institución *").fill(`ColEdit-${tag}`);
     await page.getByRole("button", { name: "Guardar" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByText(`ColEdit-${tag}`)).toBeVisible();
 
-    // 2. Ciclos Lectivos: orden + alta + edición
+    // 2. Ciclos Lectivos: sin formulario al iniciar + alta y edición en modal
     await page.goto("/ciclos");
-    await assertListAboveCreate();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    let anio =
+      2050 + (test.info().project.name === "mobile" ? 1 : 0) + (Date.now() % 30);
+    while ((await page.getByTestId(`ciclo-card-${anio}`).count()) > 0) {
+      anio += 2;
+    }
+    await page.getByRole("button", { name: "Nuevo ciclo" }).first().click();
+    await expect(page.getByRole("dialog")).toBeVisible();
     await page.getByLabel("Año del ciclo lectivo *").fill(String(anio));
     await page.getByLabel("1.º Cuatrimestre — Inicio *").fill(`${anio}-03-01`);
     await page.getByLabel("1.º Cuatrimestre — Fin *").fill(`${anio}-07-01`);
     await page.getByLabel("2.º Cuatrimestre — Inicio *").fill(`${anio}-08-01`);
     await page.getByLabel("2.º Cuatrimestre — Fin *").fill(`${anio}-12-01`);
     await page.getByRole("button", { name: "Crear ciclo lectivo" }).click();
-    await expect(page.getByText(`Ciclo Lectivo ${anio}`)).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(page.getByTestId(`ciclo-card-${anio}`)).toBeVisible();
 
     await page.getByLabel(`Editar Ciclo Lectivo ${anio}`).click();
-    await page.getByLabel("Editar C1 Fin").fill(`${anio}-07-10`);
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.getByLabel("1.º Cuatrimestre — Fin *").fill(`${anio}-07-10`);
     await page.getByRole("button", { name: "Guardar cambios" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByTestId(`ciclo-card-${anio}`)).toContainText(`10/07/${anio}`);
 
-    // 3. Docentes: orden + alta + edición + eliminación
+    // 3. Docentes: sin formulario al iniciar + card minimalista + alta, edición y eliminación
     await page.goto("/docentes");
-    await assertListAboveCreate();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.getByRole("button", { name: "Nuevo docente" }).first().click();
+    await expect(page.getByRole("dialog")).toBeVisible();
     await page.getByLabel("Apellido *").fill(`Doc-${tag}`);
     await page.getByLabel("Nombre *").fill("Elena");
+    await page.getByLabel("Correo electrónico").fill("elena@colegio.edu.ar");
     await page.getByRole("button", { name: "Agregar docente" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByText(`Doc-${tag}, Elena`)).toBeVisible();
+    // La card minimalista no muestra email ni "Cursos a cargo"
+    await expect(page.getByText("elena@colegio.edu.ar")).toHaveCount(0);
 
     await page.getByLabel(`Editar docente Doc-${tag}, Elena`).click();
-    await page.getByLabel("Editar nombre del docente").fill("Elena María");
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(page.getByLabel("Correo electrónico")).toHaveValue("elena@colegio.edu.ar");
+    await page.getByLabel("Nombre *").fill("Elena María");
     await page.getByRole("button", { name: "Guardar" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(page.getByText(`Doc-${tag}, Elena María`)).toBeVisible();
 
     await page.getByLabel(`Eliminar docente Doc-${tag}, Elena María`).click();
     await page.getByLabel(`Confirmar eliminar docente Doc-${tag}, Elena María`).click();
     await expect(page.getByText(`Doc-${tag}, Elena María`)).toHaveCount(0);
 
-    // 4. Cursos: orden + alta + igualdad visual Ausencias/Calificaciones + edición + bloqueo de colegio/ciclo + borrado
+    // 4. Cursos: sin formulario al iniciar + alta en modal + card minimalista clickeable + edición + borrado
     await page.goto("/cursos");
-    await assertListAboveCreate();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await page.getByRole("button", { name: "Nuevo curso" }).first().click();
+    await expect(page.getByRole("dialog")).toBeVisible();
     await page.getByLabel("Colegio / Institución *").selectOption({ label: `ColEdit-${tag}` });
     await page.getByLabel("Ciclo lectivo *").selectOption({ label: `Ciclo ${anio}` });
     await page.getByLabel("Año escolar *").fill("2do");
     await page.getByLabel("División *").fill("2da");
     await page.getByLabel("Materia *").fill("Geografía");
     await page.getByRole("button", { name: "Crear curso" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
 
     const card = page.locator("article", { hasText: `ColEdit-${tag}` });
     await expect(card).toContainText("2do 2da — Geografía");
+    await expect(card).toContainText(`ColEdit-${tag} · Ciclo ${anio}`);
+    // Sin botones separados de Ausencias / Calificaciones / Informe Final en la card
+    await expect(card.getByRole("link", { name: "Ausencias" })).toHaveCount(0);
+    await expect(card.getByRole("link", { name: "Calificaciones" })).toHaveCount(0);
+    await expect(card.getByRole("link", { name: "Informe Final" })).toHaveCount(0);
 
-    // Verificar que Ausencias y Calificaciones tienen exactamente las mismas clases visuales
-    const ausClass = await card.getByRole("link", { name: "Ausencias" }).getAttribute("class");
-    const calClass = await card.getByRole("link", { name: "Calificaciones" }).getAttribute("class");
-    expect(ausClass).toBe(calClass);
-
-    // Editar curso
+    // Editar curso desde modal sin disparar navegación
     await card.getByLabel("Editar curso 2do 2da — Geografía").click();
-    await card.getByLabel("Editar materia del curso").fill("Geografía Urbana");
-    await card.getByRole("button", { name: "Guardar cambios" }).click();
+    await expect(page).toHaveURL(/\/cursos$/);
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.getByLabel("Materia *").fill("Geografía Urbana");
+    await page.getByRole("button", { name: "Guardar cambios" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     await expect(card).toContainText("2do 2da — Geografía Urbana");
+
+    // Clic en la card del curso entra directo a /cursos/[id]/ausencias con las pestañas
+    await card.getByRole("link").click();
+    await expect(page).toHaveURL(/\/cursos\/.+\/ausencias$/);
+    await expect(page.getByRole("link", { name: "Ausencias", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Calificaciones", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Informe Final", exact: true })).toBeVisible();
 
     // Verificar que NO se puede borrar el colegio mientras tiene curso
     await page.goto("/colegios");
@@ -123,6 +158,6 @@ test.describe("CRUD completo y orden de vistas (Colegios, Ciclos, Docentes y Cur
     await page.goto("/ciclos");
     await page.getByLabel(`Eliminar Ciclo Lectivo ${anio}`).click();
     await page.getByLabel(`Confirmar eliminar Ciclo Lectivo ${anio}`).click();
-    await expect(page.getByText(`Ciclo Lectivo ${anio}`)).toHaveCount(0);
+    await expect(page.getByTestId(`ciclo-card-${anio}`)).toHaveCount(0);
   });
 });

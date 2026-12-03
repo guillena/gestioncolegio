@@ -14,11 +14,11 @@ test.describe("Multicolegio: registro, aislamiento entre cuentas y perfil propio
     // 1. Obtener el ID de un curso perteneciente a admin para probar aislamiento cruzado
     await loginAsAdmin(page);
     await page.goto("/cursos");
-    const informeLink = page
-      .locator('a[href$="/informe-final"]')
+    const cursoLink = page
+      .locator('article a[href^="/cursos/"]')
       .first();
-    await expect(informeLink).toBeVisible();
-    const href = await informeLink.getAttribute("href");
+    await expect(cursoLink).toBeVisible();
+    const href = await cursoLink.getAttribute("href");
     const adminCursoId = href!.split("/")[2];
     expect(adminCursoId).toBeTruthy();
 
