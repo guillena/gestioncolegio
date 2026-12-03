@@ -46,7 +46,7 @@ interface OptionItem {
 }
 
 const CURSO_ACTION_LINK_CLASS =
-  "inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-xs font-medium text-[#0F172A] hover:border-[#2563EB] hover:text-[#2563EB] transition-colors";
+  "inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-xs font-medium text-[#0F172A] hover:border-brand-primary hover:text-brand-primary transition-colors";
 
 export function CursosClient({
   cursos,
@@ -364,7 +364,7 @@ export function CursosClient({
                             { diaSemana: 4, horaInicio: "15:15", horaFin: "17:15" },
                           ])
                         }
-                        className="inline-flex items-center gap-1 text-xs font-medium text-[#2563EB] hover:text-[#1D4ED8]"
+                        className="inline-flex items-center gap-1 text-xs font-medium text-brand-primary hover:text-brand-primary-hover"
                       >
                         <Plus className="h-3.5 w-3.5" />
                         Agregar día
@@ -427,7 +427,7 @@ export function CursosClient({
                             setEditHorarios((prev) => prev.filter((_, i) => i !== idx))
                           }
                           aria-label={`Quitar horario editado ${idx + 1}`}
-                          className="sm:col-span-1 inline-flex justify-center rounded p-1 text-[#475569] hover:bg-red-50 hover:text-red-700"
+                          className="sm:col-span-1 inline-flex justify-center rounded p-1 text-[#475569] hover:bg-brand-alert-soft hover:text-brand-alert-text"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </button>
@@ -439,7 +439,7 @@ export function CursosClient({
                     <button
                       type="submit"
                       disabled={isPending}
-                      className="inline-flex items-center gap-1 rounded-lg bg-[#2563EB] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#1D4ED8] disabled:opacity-60"
+                      className="inline-flex items-center gap-1 rounded-lg bg-brand-primary px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-primary-hover disabled:opacity-60"
                     >
                       <Check className="h-3.5 w-3.5" />
                       Guardar cambios
@@ -459,7 +459,7 @@ export function CursosClient({
                   <div>
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="rounded-md bg-blue-50 px-2 py-0.5 text-xs font-semibold text-[#2563EB] tabular-nums">
+                        <span className="rounded-md bg-brand-primary-soft px-2 py-0.5 text-xs font-semibold text-brand-primary tabular-nums">
                           Ciclo {curso.cicloLectivo.anio}
                         </span>
                         <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-[#475569]">
@@ -531,7 +531,7 @@ export function CursosClient({
                             onClick={() => handleDelete(curso.id)}
                             disabled={isPending}
                             aria-label={`Confirmar eliminar curso ${curso.anioEscolar} ${curso.division} — ${curso.materia}`}
-                            className="rounded-lg bg-red-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-red-700"
+                            className="rounded-lg bg-brand-alert px-2.5 py-1 text-xs font-medium text-white hover:bg-brand-alert-hover"
                           >
                             Sí, eliminar
                           </button>
@@ -549,7 +549,7 @@ export function CursosClient({
                             type="button"
                             onClick={() => startEdit(curso)}
                             aria-label={`Editar curso ${curso.anioEscolar} ${curso.division} — ${curso.materia}`}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-medium text-[#475569] hover:border-[#2563EB] hover:text-[#2563EB]"
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-medium text-[#475569] hover:border-brand-primary hover:text-brand-primary"
                           >
                             <Pencil className="h-3.5 w-3.5" />
                             Editar
@@ -558,7 +558,7 @@ export function CursosClient({
                             type="button"
                             onClick={() => setConfirmDeleteId(curso.id)}
                             aria-label={`Eliminar curso ${curso.anioEscolar} ${curso.division} — ${curso.materia}`}
-                            className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-medium text-[#475569] hover:border-red-300 hover:bg-red-50 hover:text-red-700"
+                            className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-medium text-[#475569] hover:border-brand-alert/40 hover:bg-brand-alert-soft hover:text-brand-alert-text"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                             Eliminar
@@ -583,10 +583,10 @@ export function CursosClient({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-semibold text-[#0F172A]">Nuevo curso</h2>
           <div className="flex gap-3 text-xs font-medium">
-            <Link href="/colegios" className="text-[#2563EB] hover:text-[#1D4ED8]">
+            <Link href="/colegios" className="text-brand-primary hover:text-brand-primary-hover">
               + Colegio
             </Link>
-            <Link href="/ciclos" className="text-[#2563EB] hover:text-[#1D4ED8]">
+            <Link href="/ciclos" className="text-brand-primary hover:text-brand-primary-hover">
               + Ciclo lectivo
             </Link>
           </div>
@@ -602,13 +602,13 @@ export function CursosClient({
         )}
 
         {instituciones.length === 0 || ciclos.length === 0 ? (
-          <div className="rounded-lg border border-[#E2E8F0] bg-[#F8FAFC] p-4 text-sm text-[#475569]">
+          <div className="rounded-lg border border-[#E2E8F0] bg-brand-bg p-4 text-sm text-[#475569]">
             Necesitás tener al menos un{" "}
-            <Link href="/colegios" className="font-medium text-[#2563EB] underline">
+            <Link href="/colegios" className="font-medium text-brand-primary underline">
               Colegio
             </Link>{" "}
             y un{" "}
-            <Link href="/ciclos" className="font-medium text-[#2563EB] underline">
+            <Link href="/ciclos" className="font-medium text-brand-primary underline">
               Ciclo Lectivo
             </Link>{" "}
             para crear cursos.
@@ -724,7 +724,7 @@ export function CursosClient({
                       { diaSemana: 4, horaInicio: "15:15", horaFin: "17:15" },
                     ])
                   }
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[#2563EB] hover:text-[#1D4ED8]"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-brand-primary hover:text-brand-primary-hover"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Agregar día
@@ -789,7 +789,7 @@ export function CursosClient({
                         setHorarios((prev) => prev.filter((_, i) => i !== idx))
                       }
                       aria-label={`Quitar horario ${idx + 1}`}
-                      className="sm:col-span-1 inline-flex justify-center rounded p-1.5 text-[#475569] hover:bg-red-50 hover:text-red-700"
+                      className="sm:col-span-1 inline-flex justify-center rounded p-1.5 text-[#475569] hover:bg-brand-alert-soft hover:text-brand-alert-text"
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -801,7 +801,7 @@ export function CursosClient({
             <button
               type="submit"
               disabled={isPending}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2 text-sm font-medium text-white hover:bg-[#1D4ED8] disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-lg bg-brand-primary px-4 py-2 text-sm font-medium text-white hover:bg-brand-primary-hover disabled:opacity-60"
             >
               <Plus className="h-4 w-4" />
               {isPending ? "Creando..." : "Crear curso"}

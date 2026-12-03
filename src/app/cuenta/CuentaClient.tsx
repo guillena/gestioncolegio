@@ -93,7 +93,7 @@ export function CuentaClient({
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <section className="rounded-xl border border-[#E2E8F0] bg-white p-6 space-y-4">
           <div className="flex items-center gap-2.5">
-            <UserCircle className="h-5 w-5 text-[#2563EB]" />
+            <UserCircle className="h-5 w-5 text-brand-primary" />
             <h2 className="text-base font-semibold text-[#0F172A]">
               Datos personales y acceso
             </h2>
@@ -104,7 +104,7 @@ export function CuentaClient({
               role="alert"
               className={`rounded-lg border px-3.5 py-2.5 text-sm ${
                 profileMsg.type === "ok"
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                  ? "border-brand-support/40 bg-brand-support-soft text-brand-support-text"
                   : "border-amber-200 bg-[#FEF3C7] text-[#92400E]"
               }`}
             >
@@ -126,7 +126,7 @@ export function CuentaClient({
                 required
                 value={nombre}
                 onChange={(e) => setNombre(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#2563EB] focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-brand-primary focus:outline-none"
               />
             </div>
 
@@ -143,14 +143,14 @@ export function CuentaClient({
                 required
                 value={login}
                 onChange={(e) => setLogin(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#2563EB] focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-brand-primary focus:outline-none"
               />
             </div>
 
             <button
               type="submit"
               disabled={profilePending}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2 text-sm font-medium text-white hover:bg-[#1D4ED8] disabled:opacity-60 transition-colors"
+              className="inline-flex items-center gap-2 rounded-lg bg-brand-primary px-4 py-2 text-sm font-medium text-white hover:bg-brand-primary-hover disabled:opacity-60 transition-colors"
             >
               <Save className="h-4 w-4" />
               {profilePending ? "Guardando..." : "Guardar datos"}
@@ -160,7 +160,7 @@ export function CuentaClient({
 
         <section className="rounded-xl border border-[#E2E8F0] bg-white p-6 space-y-4">
           <div className="flex items-center gap-2.5">
-            <KeyRound className="h-5 w-5 text-[#2563EB]" />
+            <KeyRound className="h-5 w-5 text-brand-primary" />
             <h2 className="text-base font-semibold text-[#0F172A]">
               Cambiar contraseña
             </h2>
@@ -171,7 +171,7 @@ export function CuentaClient({
               role="alert"
               className={`rounded-lg border px-3.5 py-2.5 text-sm ${
                 passMsg.type === "ok"
-                  ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                  ? "border-brand-support/40 bg-brand-support-soft text-brand-support-text"
                   : "border-amber-200 bg-[#FEF3C7] text-[#92400E]"
               }`}
             >
@@ -194,7 +194,7 @@ export function CuentaClient({
                 required
                 value={passwordActual}
                 onChange={(e) => setPasswordActual(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#2563EB] focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-brand-primary focus:outline-none"
               />
             </div>
 
@@ -213,7 +213,7 @@ export function CuentaClient({
                 minLength={6}
                 value={passwordNueva}
                 onChange={(e) => setPasswordNueva(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#2563EB] focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-brand-primary focus:outline-none"
               />
             </div>
 
@@ -232,14 +232,14 @@ export function CuentaClient({
                 minLength={6}
                 value={confirmacion}
                 onChange={(e) => setConfirmacion(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#2563EB] focus:outline-none"
+                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-brand-primary focus:outline-none"
               />
             </div>
 
             <button
               type="submit"
               disabled={passPending}
-              className="inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2 text-sm font-medium text-white hover:bg-[#1D4ED8] disabled:opacity-60 transition-colors"
+              className="inline-flex items-center gap-2 rounded-lg bg-brand-primary px-4 py-2 text-sm font-medium text-white hover:bg-brand-primary-hover disabled:opacity-60 transition-colors"
             >
               <KeyRound className="h-4 w-4" />
               {passPending ? "Actualizando..." : "Actualizar contraseña"}

@@ -202,7 +202,7 @@ export function DocentesClient({ docentes }: { docentes: DocenteItem[] }) {
                     <button
                       type="submit"
                       disabled={isPending}
-                      className="inline-flex items-center gap-1 rounded-lg bg-[#2563EB] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#1D4ED8] disabled:opacity-60"
+                      className="inline-flex items-center gap-1 rounded-lg bg-brand-primary px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-primary-hover disabled:opacity-60"
                     >
                       <Check className="h-3.5 w-3.5" />
                       Guardar
@@ -220,7 +220,7 @@ export function DocentesClient({ docentes }: { docentes: DocenteItem[] }) {
               ) : (
                 <>
                   <div className="flex items-start gap-3">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-[#2563EB]">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-primary-soft text-brand-primary">
                       <UserCheck className="h-4 w-4" />
                     </span>
                     <div className="min-w-0">
@@ -260,7 +260,7 @@ export function DocentesClient({ docentes }: { docentes: DocenteItem[] }) {
                           onClick={() => handleDelete(doc.id)}
                           disabled={isPending}
                           aria-label={`Confirmar eliminar docente ${doc.apellido}, ${doc.nombre}`}
-                          className="rounded-lg bg-red-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-red-700"
+                          className="rounded-lg bg-brand-alert px-2.5 py-1 text-xs font-medium text-white hover:bg-brand-alert-hover"
                         >
                           Sí, eliminar
                         </button>
@@ -278,7 +278,7 @@ export function DocentesClient({ docentes }: { docentes: DocenteItem[] }) {
                           type="button"
                           onClick={() => startEdit(doc)}
                           aria-label={`Editar docente ${doc.apellido}, ${doc.nombre}`}
-                          className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-medium text-[#475569] hover:border-[#2563EB] hover:text-[#2563EB]"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-medium text-[#475569] hover:border-brand-primary hover:text-brand-primary"
                         >
                           <Pencil className="h-3.5 w-3.5" />
                           Editar
@@ -287,7 +287,7 @@ export function DocentesClient({ docentes }: { docentes: DocenteItem[] }) {
                           type="button"
                           onClick={() => setConfirmDeleteId(doc.id)}
                           aria-label={`Eliminar docente ${doc.apellido}, ${doc.nombre}`}
-                          className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-medium text-[#475569] hover:border-red-300 hover:bg-red-50 hover:text-red-700"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-medium text-[#475569] hover:border-brand-alert/40 hover:bg-brand-alert-soft hover:text-brand-alert-text"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                           Eliminar
@@ -328,7 +328,7 @@ export function DocentesClient({ docentes }: { docentes: DocenteItem[] }) {
               value={apellido}
               onChange={(e) => setApellido(e.target.value)}
               placeholder="Ej. Martínez"
-              className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#2563EB] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-brand-primary focus:outline-none"
             />
           </div>
           <div>
@@ -341,7 +341,7 @@ export function DocentesClient({ docentes }: { docentes: DocenteItem[] }) {
               value={nombre}
               onChange={(e) => setNombre(e.target.value)}
               placeholder="Ej. Laura"
-              className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#2563EB] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-brand-primary focus:outline-none"
             />
           </div>
           <div>
@@ -354,7 +354,7 @@ export function DocentesClient({ docentes }: { docentes: DocenteItem[] }) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="nombre@colegio.edu.ar"
-              className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#2563EB] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-brand-primary focus:outline-none"
             />
           </div>
           <div>
@@ -366,14 +366,14 @@ export function DocentesClient({ docentes }: { docentes: DocenteItem[] }) {
               value={legajo}
               onChange={(e) => setLegajo(e.target.value)}
               placeholder="Ej. DOC-205"
-              className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#2563EB] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-brand-primary focus:outline-none"
             />
           </div>
         </div>
         <button
           type="submit"
           disabled={isPending}
-          className="inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2 text-sm font-medium text-white hover:bg-[#1D4ED8] disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-lg bg-brand-primary px-4 py-2 text-sm font-medium text-white hover:bg-brand-primary-hover disabled:opacity-60"
         >
           <Plus className="h-4 w-4" />
           {isPending ? "Guardando..." : "Agregar docente"}

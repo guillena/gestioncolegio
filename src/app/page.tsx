@@ -23,10 +23,10 @@ export default function HomePage() {
       <section className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Link
           href="/colegios"
-          className="group rounded-xl border border-[#E2E8F0] bg-white p-5 transition-colors hover:border-[#2563EB]"
+          className="group rounded-xl border border-[#E2E8F0] bg-white p-5 transition-colors hover:border-brand-primary"
         >
-          <Building2 className="h-6 w-6 text-[#2563EB]" />
-          <h2 className="mt-3 text-base font-semibold text-[#0F172A] group-hover:text-[#2563EB]">
+          <Building2 className="h-6 w-6 text-brand-primary" />
+          <h2 className="mt-3 text-base font-semibold text-[#0F172A] group-hover:text-brand-primary">
             Colegios
           </h2>
           <p className="mt-1 text-sm text-[#475569]">
@@ -36,10 +36,10 @@ export default function HomePage() {
 
         <Link
           href="/ciclos"
-          className="group rounded-xl border border-[#E2E8F0] bg-white p-5 transition-colors hover:border-[#2563EB]"
+          className="group rounded-xl border border-[#E2E8F0] bg-white p-5 transition-colors hover:border-brand-primary"
         >
-          <CalendarRange className="h-6 w-6 text-[#2563EB]" />
-          <h2 className="mt-3 text-base font-semibold text-[#0F172A] group-hover:text-[#2563EB]">
+          <CalendarRange className="h-6 w-6 text-brand-primary" />
+          <h2 className="mt-3 text-base font-semibold text-[#0F172A] group-hover:text-brand-primary">
             Ciclos Lectivos
           </h2>
           <p className="mt-1 text-sm text-[#475569]">
@@ -49,10 +49,10 @@ export default function HomePage() {
 
         <Link
           href="/cursos"
-          className="group rounded-xl border border-[#E2E8F0] bg-white p-5 transition-colors hover:border-[#2563EB]"
+          className="group rounded-xl border border-[#E2E8F0] bg-white p-5 transition-colors hover:border-brand-primary"
         >
-          <CalendarCheck2 className="h-6 w-6 text-[#2563EB]" />
-          <h2 className="mt-3 text-base font-semibold text-[#0F172A] group-hover:text-[#2563EB]">
+          <CalendarCheck2 className="h-6 w-6 text-brand-primary" />
+          <h2 className="mt-3 text-base font-semibold text-[#0F172A] group-hover:text-brand-primary">
             Cursos y Ausencias
           </h2>
           <p className="mt-1 text-sm text-[#475569]">
@@ -62,10 +62,10 @@ export default function HomePage() {
 
         <Link
           href="/cursos"
-          className="group rounded-xl border border-[#E2E8F0] bg-white p-5 transition-colors hover:border-[#2563EB]"
+          className="group rounded-xl border border-[#E2E8F0] bg-white p-5 transition-colors hover:border-brand-primary"
         >
-          <ClipboardCheck className="h-6 w-6 text-[#2563EB]" />
-          <h2 className="mt-3 text-base font-semibold text-[#0F172A] group-hover:text-[#2563EB]">
+          <ClipboardCheck className="h-6 w-6 text-brand-primary" />
+          <h2 className="mt-3 text-base font-semibold text-[#0F172A] group-hover:text-brand-primary">
             Contenidos y Notas
           </h2>
           <p className="mt-1 text-sm text-[#475569]">

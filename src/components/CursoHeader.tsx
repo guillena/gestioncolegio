@@ -33,7 +33,7 @@ export function CursoHeader({ curso }: CursoHeaderProps) {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-md bg-blue-50 px-2 py-0.5 text-xs font-semibold text-[#2563EB] tabular-nums">
+            <span className="rounded-md bg-brand-primary-soft px-2 py-0.5 text-xs font-semibold text-brand-primary tabular-nums">
               Ciclo {curso.cicloLectivo.anio}
             </span>
             <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-[#475569]">
@@ -67,7 +67,7 @@ export function CursoHeader({ curso }: CursoHeaderProps) {
         </div>
         <Link
           href="/cursos"
-          className="text-sm font-medium text-[#2563EB] hover:text-[#1D4ED8] shrink-0"
+          className="text-sm font-medium text-brand-primary hover:text-brand-primary-hover shrink-0"
         >
           ← Volver a cursos
         </Link>
@@ -86,8 +86,8 @@ export function CursoHeader({ curso }: CursoHeaderProps) {
               href={tab.href}
               className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
                 active
-                  ? "bg-[#2563EB] text-white"
-                  : "bg-[#F8FAFC] text-[#475569] hover:bg-slate-200/70 hover:text-[#0F172A]"
+                  ? "bg-brand-primary text-white"
+                  : "bg-brand-bg text-[#475569] hover:bg-slate-200/70 hover:text-[#0F172A]"
               }`}
             >
               <Icon className="h-4 w-4" />

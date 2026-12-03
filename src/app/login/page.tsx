@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { ArrowLeft, GraduationCap, Lock, LogIn } from "lucide-react";
+import { ArrowLeft, Lock, LogIn } from "lucide-react";
+import { BrandLogo } from "@/components/BrandLogo";
 
 function LoginForm() {
   const router = useRouter();
@@ -40,16 +41,17 @@ function LoginForm() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center px-4 py-10">
+    <div className="min-h-screen bg-brand-bg flex items-center justify-center px-4 py-10">
       <div className="w-full max-w-md rounded-2xl border border-[#E2E8F0] bg-white p-6 sm:p-8 shadow-xs space-y-6">
         <div className="flex flex-col items-center text-center">
-          <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-[#2563EB] text-white">
-            <GraduationCap className="h-6 w-6" />
-          </span>
-          <h1 className="mt-4 text-xl font-semibold text-[#0F172A]">
-            Gestión Colegio
+          <BrandLogo size={56} className="h-14 w-14" />
+          <h1 className="mt-3 text-xl font-bold tracking-tight text-[#0F172A]">
+            Sin Planilla
           </h1>
-          <p className="mt-1 text-sm text-[#475569]">
+          <p className="mt-0.5 text-xs font-medium uppercase tracking-wider text-brand-primary">
+            Menos planilla. Más tiempo.
+          </p>
+          <p className="mt-2 text-sm text-[#475569]">
             Iniciá sesión para acceder a cursos, ausencias, calificaciones e informes.
           </p>
         </div>
@@ -57,7 +59,7 @@ function LoginForm() {
         {error && (
           <div
             role="alert"
-            className="rounded-lg border border-amber-200 bg-[#FEF3C7] px-3.5 py-2.5 text-sm text-[#92400E]"
+            className="rounded-lg border border-brand-alert/30 bg-brand-alert-soft px-3.5 py-2.5 text-sm text-brand-alert-text"
           >
             {error}
           </div>
@@ -79,7 +81,7 @@ function LoginForm() {
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               placeholder="admin"
-              className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#2563EB] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-brand-primary focus:outline-none"
             />
           </div>
 
@@ -98,14 +100,14 @@ function LoginForm() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-[#2563EB] focus:outline-none"
+              className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-brand-primary focus:outline-none"
             />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2.5 text-sm font-medium text-white hover:bg-[#1D4ED8] disabled:opacity-60 transition-colors"
+            className="w-full inline-flex items-center justify-center gap-2 rounded-lg bg-brand-primary px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-primary-hover disabled:opacity-60 transition-colors"
           >
             <LogIn className="h-4 w-4" />
             {loading ? "Ingresando..." : "Iniciar sesión"}
@@ -117,7 +119,7 @@ function LoginForm() {
             ¿Todavía no tenés cuenta?{" "}
             <Link
               href="/registro"
-              className="font-medium text-[#2563EB] hover:underline"
+              className="font-medium text-brand-primary hover:underline"
             >
               Crear cuenta
             </Link>
@@ -125,7 +127,7 @@ function LoginForm() {
           <div className="flex justify-center">
             <a
               href="https://www.sinplanilla.com"
-              className="inline-flex items-center gap-1.5 text-sm font-medium text-[#475569] hover:text-[#2563EB] transition-colors"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-[#475569] hover:text-brand-primary transition-colors"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
               <span>Volver a sinplanilla.com</span>
@@ -145,7 +147,7 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#F8FAFC] flex items-center justify-center text-sm text-[#475569]">
+        <div className="min-h-screen bg-brand-bg flex items-center justify-center text-sm text-[#475569]">
           Cargando...
         </div>
       }

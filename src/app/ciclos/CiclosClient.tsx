@@ -230,7 +230,7 @@ export function CiclosClient({ ciclos }: { ciclos: CicloItem[] }) {
                     <button
                       type="submit"
                       disabled={isPending}
-                      className="inline-flex items-center gap-1 rounded-lg bg-[#2563EB] px-3 py-1.5 text-xs font-medium text-white hover:bg-[#1D4ED8] disabled:opacity-60"
+                      className="inline-flex items-center gap-1 rounded-lg bg-brand-primary px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-primary-hover disabled:opacity-60"
                     >
                       <Check className="h-3.5 w-3.5" />
                       Guardar cambios
@@ -249,7 +249,7 @@ export function CiclosClient({ ciclos }: { ciclos: CicloItem[] }) {
                 <>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <CalendarRange className="h-5 w-5 text-[#2563EB]" />
+                      <CalendarRange className="h-5 w-5 text-brand-primary" />
                       <h3 className="text-lg font-semibold text-[#0F172A] tabular-nums">
                         Ciclo Lectivo {ciclo.anio}
                       </h3>
@@ -259,14 +259,14 @@ export function CiclosClient({ ciclos }: { ciclos: CicloItem[] }) {
                     </span>
                   </div>
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 text-xs">
-                    <div className="rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] p-3">
+                    <div className="rounded-lg bg-brand-bg border border-[#E2E8F0] p-3">
                       <p className="font-semibold text-[#0F172A]">1.º Cuatrimestre (C1)</p>
                       <p className="mt-1 text-[#475569] tabular-nums">
                         {formatFechaArgentina(ciclo.c1InicioIso)} →{" "}
                         {formatFechaArgentina(ciclo.c1FinIso)}
                       </p>
                     </div>
-                    <div className="rounded-lg bg-[#F8FAFC] border border-[#E2E8F0] p-3">
+                    <div className="rounded-lg bg-brand-bg border border-[#E2E8F0] p-3">
                       <p className="font-semibold text-[#0F172A]">2.º Cuatrimestre (C2)</p>
                       <p className="mt-1 text-[#475569] tabular-nums">
                         {formatFechaArgentina(ciclo.c2InicioIso)} →{" "}
@@ -285,7 +285,7 @@ export function CiclosClient({ ciclos }: { ciclos: CicloItem[] }) {
                           onClick={() => handleDelete(ciclo.id)}
                           disabled={isPending}
                           aria-label={`Confirmar eliminar Ciclo Lectivo ${ciclo.anio}`}
-                          className="rounded-lg bg-red-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-red-700"
+                          className="rounded-lg bg-brand-alert px-2.5 py-1 text-xs font-medium text-white hover:bg-brand-alert-hover"
                         >
                           Sí, eliminar
                         </button>
@@ -303,7 +303,7 @@ export function CiclosClient({ ciclos }: { ciclos: CicloItem[] }) {
                           type="button"
                           onClick={() => startEdit(ciclo)}
                           aria-label={`Editar Ciclo Lectivo ${ciclo.anio}`}
-                          className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-medium text-[#475569] hover:border-[#2563EB] hover:text-[#2563EB]"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-medium text-[#475569] hover:border-brand-primary hover:text-brand-primary"
                         >
                           <Pencil className="h-3.5 w-3.5" />
                           Editar
@@ -315,7 +315,7 @@ export function CiclosClient({ ciclos }: { ciclos: CicloItem[] }) {
                             setConfirmDeleteId(ciclo.id);
                           }}
                           aria-label={`Eliminar Ciclo Lectivo ${ciclo.anio}`}
-                          className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-medium text-[#475569] hover:border-red-300 hover:bg-red-50 hover:text-red-700"
+                          className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] px-2.5 py-1.5 text-xs font-medium text-[#475569] hover:border-brand-alert/40 hover:bg-brand-alert-soft hover:text-brand-alert-text"
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                           Eliminar
@@ -358,7 +358,7 @@ export function CiclosClient({ ciclos }: { ciclos: CicloItem[] }) {
               max={2100}
               value={anio}
               onChange={(e) => setAnio(e.target.value)}
-              className="mt-1 w-40 rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm tabular-nums focus:border-[#2563EB] focus:outline-none"
+              className="mt-1 w-40 rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm tabular-nums focus:border-brand-primary focus:outline-none"
             />
           </div>
           <div>
@@ -417,7 +417,7 @@ export function CiclosClient({ ciclos }: { ciclos: CicloItem[] }) {
         <button
           type="submit"
           disabled={isPending}
-          className="inline-flex items-center gap-2 rounded-lg bg-[#2563EB] px-4 py-2 text-sm font-medium text-white hover:bg-[#1D4ED8] disabled:opacity-60"
+          className="inline-flex items-center gap-2 rounded-lg bg-brand-primary px-4 py-2 text-sm font-medium text-white hover:bg-brand-primary-hover disabled:opacity-60"
         >
           <Plus className="h-4 w-4" />
           {isPending ? "Guardando..." : "Crear ciclo lectivo"}

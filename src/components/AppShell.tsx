@@ -16,6 +16,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { BrandLogo } from "@/components/BrandLogo";
 
 const STORAGE_KEY = "gestion_colegio_sidebar_collapsed";
 
@@ -77,14 +78,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
   return (
-    <div className="min-h-screen bg-[#F8FAFC] text-[#0F172A] flex flex-col lg:flex-row">
+    <div className="min-h-screen bg-brand-bg text-[#0F172A] flex flex-col lg:flex-row">
       {/* Mobile / Tablet Topbar */}
       <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between border-b border-[#E2E8F0] bg-white px-4 py-3">
-        <Link href="/" className="flex items-center gap-2 font-semibold text-[#0F172A]">
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#2563EB] text-white">
-            <GraduationCap className="h-5 w-5" />
-          </span>
-          <span>Gestión Colegio</span>
+        <Link href="/" className="flex items-center gap-2.5 font-semibold text-[#0F172A]">
+          <BrandLogo size={32} className="h-8 w-8 shrink-0" />
+          <span className="font-bold tracking-tight">Sin Planilla</span>
         </Link>
         <button
           type="button"
@@ -120,16 +119,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Link
               href="/"
               onClick={() => setDrawerOpen(false)}
-              title="Gestión Colegio"
+              title="Sin Planilla"
               className="flex items-center gap-2.5 font-semibold text-[#0F172A] min-w-0"
             >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#2563EB] text-white">
-                <GraduationCap className="h-5 w-5" />
-              </span>
-              <div className={`leading-tight ${collapsed ? "lg:hidden" : ""}`}>
-                <div className="text-sm font-semibold truncate">Gestión Colegio</div>
-                <div className="text-xs font-normal text-[#475569] truncate">
-                  Ausencias y Notas
+              <BrandLogo size={36} className="h-9 w-9 shrink-0" />
+              <div className={`leading-tight min-w-0 ${collapsed ? "lg:hidden" : ""}`}>
+                <div className="text-sm font-bold tracking-tight truncate">Sin Planilla</div>
+                <div className="text-[11px] font-normal text-[#475569] truncate">
+                  Menos planilla. Más tiempo.
                 </div>
               </div>
             </Link>
@@ -184,7 +181,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                     collapsed ? "lg:justify-center lg:px-2 gap-3 px-3" : "gap-3 px-3"
                   } ${
                     active
-                      ? "bg-blue-50 text-[#2563EB]"
+                      ? "bg-brand-primary-soft text-brand-primary"
                       : "text-[#475569] hover:bg-slate-100 hover:text-[#0F172A]"
                   }`}
                 >
@@ -204,7 +201,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 collapsed ? "lg:justify-center lg:px-2 gap-3 px-3" : "gap-3 px-3"
               } ${
                 isActive("/cuenta")
-                  ? "bg-blue-50 text-[#2563EB]"
+                  ? "bg-brand-primary-soft text-brand-primary"
                   : "text-[#475569] hover:bg-slate-100 hover:text-[#0F172A]"
               }`}
             >
@@ -217,7 +214,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               disabled={loggingOut}
               title="Cerrar sesión"
               aria-label="Cerrar sesión"
-              className={`w-full flex items-center rounded-lg py-2 text-sm font-medium text-[#475569] hover:bg-red-50 hover:text-red-700 transition-colors disabled:opacity-60 ${
+              className={`w-full flex items-center rounded-lg py-2 text-sm font-medium text-[#475569] hover:bg-brand-alert-soft hover:text-brand-alert-text transition-colors disabled:opacity-60 ${
                 collapsed ? "lg:justify-center lg:px-2 gap-3 px-3" : "gap-3 px-3"
               }`}
             >

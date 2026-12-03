@@ -21,7 +21,7 @@ function badgeConfig(tipo: TipoAus) {
     return {
       code: "A",
       title: "Ausente (clic para cambiar a Justificada)",
-      cls: "bg-red-100 text-red-800 border-red-200 hover:bg-red-200/70",
+      cls: "bg-red-100 text-red-800 border-brand-alert/30 hover:bg-red-200/70",
     };
   }
   if (tipo === "JUSTIFICADA") {
@@ -41,7 +41,7 @@ function badgeConfig(tipo: TipoAus) {
   return {
     code: "·",
     title: "Presente (clic para marcar Ausente)",
-    cls: "bg-white text-slate-300 border-[#E2E8F0] hover:border-[#2563EB] hover:text-[#2563EB]",
+    cls: "bg-white text-slate-300 border-[#E2E8F0] hover:border-brand-primary hover:text-brand-primary",
   };
 }
 
@@ -125,8 +125,8 @@ export function AusenciasClient({
             onClick={() => setCuatrimestre(1)}
             className={`rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
               cuatrimestre === 1
-                ? "bg-[#2563EB] text-white"
-                : "bg-[#F8FAFC] text-[#475569] hover:bg-slate-200/70"
+                ? "bg-brand-primary text-white"
+                : "bg-brand-bg text-[#475569] hover:bg-slate-200/70"
             }`}
           >
             1.º Cuatrimestre ({grillaC1.fechas.length} clases)
@@ -136,8 +136,8 @@ export function AusenciasClient({
             onClick={() => setCuatrimestre(2)}
             className={`rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
               cuatrimestre === 2
-                ? "bg-[#2563EB] text-white"
-                : "bg-[#F8FAFC] text-[#475569] hover:bg-slate-200/70"
+                ? "bg-brand-primary text-white"
+                : "bg-brand-bg text-[#475569] hover:bg-slate-200/70"
             }`}
           >
             2.º Cuatrimestre ({grillaC2.fechas.length} clases)
@@ -147,7 +147,7 @@ export function AusenciasClient({
         <button
           type="button"
           onClick={() => setShowAddAlumno((prev) => !prev)}
-          className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#2563EB] px-3.5 py-2 text-sm font-medium text-[#2563EB] hover:bg-blue-50"
+          className="inline-flex items-center justify-center gap-2 rounded-lg border border-brand-primary px-3.5 py-2 text-sm font-medium text-brand-primary hover:bg-brand-primary-soft"
         >
           <UserPlus className="h-4 w-4" />
           Agregar alumno
@@ -164,7 +164,7 @@ export function AusenciasClient({
           Presente
         </span>
         <span className="inline-flex items-center gap-1">
-          <span className="inline-flex h-5 w-5 items-center justify-center rounded border border-red-200 bg-red-100 font-semibold text-red-800">
+          <span className="inline-flex h-5 w-5 items-center justify-center rounded border border-brand-alert/30 bg-red-100 font-semibold text-red-800">
             A
           </span>{" "}
           Ausente
@@ -196,7 +196,7 @@ export function AusenciasClient({
       {showAddAlumno && (
         <form
           onSubmit={handleCrearAlumno}
-          className="max-w-3xl rounded-xl border border-[#2563EB]/30 bg-white p-4 space-y-3"
+          className="max-w-3xl rounded-xl border border-brand-primary/30 bg-white p-4 space-y-3"
         >
           <h3 className="text-sm font-semibold text-[#0F172A]">
             Alta rápida de alumno (queda disponible también en Calificaciones)
@@ -245,7 +245,7 @@ export function AusenciasClient({
             <button
               type="submit"
               disabled={isPending}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-[#2563EB] px-3.5 py-1.5 text-xs font-medium text-white hover:bg-[#1D4ED8]"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-brand-primary px-3.5 py-1.5 text-xs font-medium text-white hover:bg-brand-primary-hover"
             >
               <Plus className="h-3.5 w-3.5" />
               Guardar alumno
@@ -276,8 +276,8 @@ export function AusenciasClient({
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-left text-sm">
                 <thead>
-                  <tr className="border-b border-[#E2E8F0] bg-[#F8FAFC] text-xs text-[#475569]">
-                    <th className="sticky left-0 z-10 bg-[#F8FAFC] px-4 py-3 font-semibold text-[#0F172A] min-w-[190px] border-r border-[#E2E8F0]">
+                  <tr className="border-b border-[#E2E8F0] bg-brand-bg text-xs text-[#475569]">
+                    <th className="sticky left-0 z-10 bg-brand-bg px-4 py-3 font-semibold text-[#0F172A] min-w-[190px] border-r border-[#E2E8F0]">
                       Alumno
                     </th>
                     {grilla.fechas.map((f) => (
@@ -289,7 +289,7 @@ export function AusenciasClient({
                         {formatFechaCorta(f)}
                       </th>
                     ))}
-                    <th className="bg-[#F8FAFC] px-3 py-2.5 text-center font-semibold text-[#0F172A] min-w-[110px]">
+                    <th className="bg-brand-bg px-3 py-2.5 text-center font-semibold text-[#0F172A] min-w-[110px]">
                       Totales A/J/T
                     </th>
                   </tr>
@@ -332,8 +332,8 @@ export function AusenciasClient({
                             </td>
                           );
                         })}
-                        <td className="bg-[#F8FAFC] px-3 py-2 text-center text-xs font-medium tabular-nums">
-                          <span className="text-red-700">{countA}A</span> ·{" "}
+                        <td className="bg-brand-bg px-3 py-2 text-center text-xs font-medium tabular-nums">
+                          <span className="text-brand-alert-text">{countA}A</span> ·{" "}
                           <span className="text-blue-700">{countJ}J</span> ·{" "}
                           <span className="text-[#92400E]">{countT}T</span>
                         </td>
