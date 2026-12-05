@@ -37,7 +37,7 @@ export async function loginAsAdminViaUI(page: Page) {
   const { username, password } = loadEnvCredentials();
   await page.goto("/login");
   await page.getByLabel("Usuario").fill(username);
-  await page.getByLabel("Contraseña").fill(password);
+  await page.getByLabel("Contraseña", { exact: true }).fill(password);
   await page.getByRole("button", { name: "Iniciar sesión" }).click();
   await expect(page).toHaveURL(/\/$/, { timeout: 15000 });
 }

@@ -2,8 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Plus, Trash2, UserPlus, X } from "lucide-react";
+import { Pencil, Plus, Save, Trash2, UserPlus, X } from "lucide-react";
 import {
+  actualizarContenidoAction,
   agregarUnidadCursoAction,
   crearAlumnoAction,
   crearContenidoAction,
@@ -13,6 +14,10 @@ import {
   guardarCalificacionAction,
 } from "@/app/actions";
 import { StatusBadge } from "@/components/StatusBadge";
+import {
+  obtenerRangoColorCalificacion,
+  type RangoColorCalificacion,
+} from "@/lib/domain/calificaciones";
 import {
   deducirCuatrimestre,
   formatFechaCorta,
@@ -38,6 +43,40 @@ interface NapOption {
   id: string;
   codigo: string;
   descripcion: string;
+}
+
+function parseNotaInput(raw: string): number | null {
+  const trimmed = raw.trim().replace(",", ".");
+  if (trimmed === "") return null;
+  const parsed = Number(trimmed);
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function inputClassesPorRango(rango: RangoColorCalificacion): string {
+  if (rango === "ROJO") {
+    return "border-brand-alert/40 bg-brand-alert-soft/60 text-brand-alert-text font-semibold";
+  }
+  if (rango === "VERDE") {
+    return "border-brand-support/50 bg-brand-support-soft/70 text-brand-support-text font-semibold";
+  }
+  if (rango === "AZUL") {
+    return "border-brand-primary/40 bg-brand-primary-soft/70 text-brand-primary font-semibold";
+  }
+  return "border-[#E2E8F0] bg-white text-[#0F172A]";
+}
+
+function textClassNotaFinal(rango: RangoColorCalificacion): string {
+  if (rango === "ROJO") return "text-brand-alert-text";
+  if (rango === "VERDE") return "text-brand-support-text";
+  if (rango === "AZUL") return "text-brand-primary";
+  return "text-[#0F172A]";
+}
+
+function textClassPromedio(rango: RangoColorCalificacion): string {
+  if (rango === "ROJO") return "text-brand-alert-text font-medium";
+  if (rango === "VERDE") return "text-brand-support-text font-medium";
+  if (rango === "AZUL") return "text-brand-primary font-medium";
+  return "text-[#475569]";
 }
 
 export function CalificacionesClient({
@@ -69,7 +108,8 @@ export function CalificacionesClient({
   const [tipos, setTipos] = useState<TipoOption[]>(tiposIniciales);
   const [naps, setNaps] = useState<NapOption[]>(napsIniciales);
 
-  // Form de contenido
+  // Form de contenido (alta y edición)
+  const [editingContenidoId, setEditingContenidoId] = useState<string | null>(null);
   const [nombre, setNombre] = useState("");
   const [fecha, setFecha] = useState(String(cicloRangos.c1Inicio).slice(0, 10));
   const [unidadId, setUnidadId] = useState(unidadesIniciales[0]?.id ?? "");
@@ -172,20 +212,66 @@ export function CalificacionesClient({
     });
   };
 
+  const openCreateContenido = () => {
+    setError(null);
+    setEditingContenidoId(null);
+    setNombre("");
+    setFecha(
+      String(cuatrimestre === 2 ? cicloRangos.c2Inicio : cicloRangos.c1Inicio).slice(
+        0,
+        10
+      )
+    );
+    setUnidadId(unidades[0]?.id ?? "");
+    setTipoActividadId(tipos[0]?.id ?? "");
+    setNapId(naps[0]?.id ?? "");
+    setShowNewTipo(false);
+    setShowNewNap(false);
+    setShowAddContenido(true);
+  };
+
+  const openEditContenido = (c: ContenidoGrilla) => {
+    setError(null);
+    setEditingContenidoId(c.id);
+    setNombre(c.nombre);
+    setFecha(c.fechaIso);
+    setUnidadId(c.unidadId);
+    setTipoActividadId(c.tipoActividadId);
+    setNapId(c.napId);
+    setShowNewTipo(false);
+    setShowNewNap(false);
+    setShowAddContenido(true);
+  };
+
+  const closeContenidoForm = () => {
+    setShowAddContenido(false);
+    setEditingContenidoId(null);
+    setShowNewTipo(false);
+    setShowNewNap(false);
+  };
+
   const handleCrearContenido = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     startTransition(async () => {
-      const res = await crearContenidoAction({
+      const payload = {
         cursoId,
         nombre,
         fecha,
         unidadId,
         tipoActividadId,
         napId,
-      });
+      };
+      const res = editingContenidoId
+        ? await actualizarContenidoAction(editingContenidoId, payload)
+        : await crearContenidoAction(payload);
       if (!res.ok) {
-        setError(res.error ?? "No se pudo crear el contenido.");
+        setError(
+          res.error ??
+            (editingContenidoId
+              ? "No se pudo actualizar el contenido."
+              : "No se pudo crear el contenido.")
+        );
         return;
       }
       const ded = deducirCuatrimestre(fecha, cicloRangos);
@@ -193,6 +279,7 @@ export function CalificacionesClient({
         setCuatrimestre(ded);
       }
       setNombre("");
+      setEditingContenidoId(null);
       setShowAddContenido(false);
       router.refresh();
     });
@@ -238,6 +325,11 @@ export function CalificacionesClient({
         );
         return;
       }
+      setNotaDraft((prev) => ({
+        ...prev,
+        [`${alumnoId}:${contenidoId}`]: nota.toFixed(2),
+        [`m:${alumnoId}:${contenidoId}`]: nota.toFixed(2),
+      }));
       router.refresh();
     });
   };
@@ -282,10 +374,16 @@ export function CalificacionesClient({
           </button>
           <button
             type="button"
-            onClick={() => setShowAddContenido((prev) => !prev)}
+            onClick={() => {
+              if (showAddContenido && !editingContenidoId) {
+                closeContenidoForm();
+              } else {
+                openCreateContenido();
+              }
+            }}
             className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-primary px-4 py-2 text-sm font-medium text-white hover:bg-brand-primary-hover"
           >
-            {showAddContenido ? (
+            {showAddContenido && !editingContenidoId ? (
               <>
                 <X className="h-4 w-4" />
                 Cerrar formulario
@@ -306,7 +404,7 @@ export function CalificacionesClient({
           className="max-w-3xl rounded-xl border border-brand-primary/30 bg-white p-4 space-y-3"
         >
           <h3 className="text-sm font-semibold text-[#0F172A]">
-            Alta rápida de alumno (queda disponible también en Ausencias)
+            Alta rápida de alumno (queda disponible también en Asistencias)
           </h3>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div>
@@ -385,7 +483,7 @@ export function CalificacionesClient({
         >
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-base font-semibold text-[#0F172A]">
-              Nuevo contenido a calificar
+              {editingContenidoId ? "Editar contenido" : "Nuevo contenido a calificar"}
             </h2>
             <span className="rounded-full bg-brand-primary-soft px-2.5 py-0.5 text-xs font-medium text-brand-primary">
               {cuatrimestreDeducido === 1
@@ -560,26 +658,46 @@ export function CalificacionesClient({
             </div>
           </div>
 
-          <button
-            type="submit"
-            disabled={isPending || !napId}
-            className="inline-flex items-center gap-2 rounded-lg bg-brand-primary px-4 py-2 text-sm font-medium text-white hover:bg-brand-primary-hover disabled:opacity-60"
-          >
-            <Plus className="h-4 w-4" />
-            {isPending ? "Guardando..." : "Guardar contenido en la grilla"}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="submit"
+              disabled={isPending || !napId}
+              className="inline-flex items-center gap-2 rounded-lg bg-brand-primary px-4 py-2 text-sm font-medium text-white hover:bg-brand-primary-hover disabled:opacity-60"
+            >
+              {editingContenidoId ? (
+                <Save className="h-4 w-4" />
+              ) : (
+                <Plus className="h-4 w-4" />
+              )}
+              {isPending
+                ? "Guardando..."
+                : editingContenidoId
+                  ? "Guardar cambios del contenido"
+                  : "Guardar contenido en la grilla"}
+            </button>
+            <button
+              type="button"
+              onClick={closeContenidoForm}
+              className="rounded-lg border border-[#E2E8F0] px-4 py-2 text-sm font-medium text-[#475569] hover:bg-slate-50"
+            >
+              Cancelar
+            </button>
+          </div>
         </form>
       )}
 
       {/* Ayuda de regla de calificación */}
       <p className="text-xs text-[#475569] px-1">
-        Notas válidas: <strong>1 a 10</strong> con decimales <strong>.00, .25, .50 o .75</strong>. Redondeo: ≤ .49 abajo, ≥ .51 arriba, .50 arriba si todos los contenidos tienen nota (abajo si falta alguno). ≥ 7 Aprobado.
+        Notas válidas: <strong>1 a 10</strong> con decimales <strong>.00, .25, .50 o .75</strong>. Colores:{" "}
+        <strong className="text-brand-alert-text">&lt; 4 rojo</strong>,{" "}
+        <strong className="text-brand-support-text">4 a &lt; 7 verde</strong>,{" "}
+        <strong className="text-brand-primary">7 a 10 azul</strong>. Redondeo: ≤ .49 abajo, ≥ .51 arriba, .50 arriba si todos los contenidos tienen nota (abajo si falta alguno). ≥ 7 Aprobado.
       </p>
 
       {/* Grilla Principal Alumno × Contenidos (siempre muestra los alumnos aunque haya 0 contenidos) */}
       {grilla.alumnos.length === 0 ? (
         <div className="rounded-xl border border-[#E2E8F0] bg-white p-6 text-sm text-[#475569]">
-          Aún no hay alumnos en este curso. Usá <strong>Agregar alumno</strong> aquí o desde <strong>Ausencias</strong> para empezar.
+          Aún no hay alumnos en este curso. Usá <strong>Agregar alumno</strong> aquí o desde <strong>Asistencias</strong> para empezar.
         </div>
       ) : (
         <>
@@ -606,14 +724,24 @@ export function CalificacionesClient({
                           <span className="font-semibold text-[#0F172A] text-left leading-snug">
                             {c.nombre}
                           </span>
-                          <button
-                            type="button"
-                            onClick={() => handleEliminarContenido(c.id)}
-                            aria-label={`Eliminar contenido ${c.nombre}`}
-                            className="text-slate-400 hover:text-brand-alert-text shrink-0"
-                          >
-                            <Trash2 className="h-3.5 w-3.5" />
-                          </button>
+                          <div className="flex items-center gap-1 shrink-0">
+                            <button
+                              type="button"
+                              onClick={() => openEditContenido(c)}
+                              aria-label={`Editar contenido ${c.nombre}`}
+                              className="text-slate-400 hover:text-brand-primary"
+                            >
+                              <Pencil className="h-3.5 w-3.5" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleEliminarContenido(c.id)}
+                              aria-label={`Eliminar contenido ${c.nombre}`}
+                              className="text-slate-400 hover:text-brand-alert-text"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
                         </div>
                         <div className="mt-1 flex flex-wrap gap-1 text-[11px] text-[#475569]">
                           <span className="rounded bg-white border border-[#E2E8F0] px-1.5 py-0.5 tabular-nums">
@@ -642,6 +770,10 @@ export function CalificacionesClient({
                 <tbody className="divide-y divide-[#E2E8F0]">
                   {grilla.alumnos.map((al) => {
                     const resumen = cuatrimestre === 1 ? al.resumenC1 : al.resumenC2;
+                    const rangoFinal = obtenerRangoColorCalificacion(resumen.notaFinal);
+                    const rangoProm = obtenerRangoColorCalificacion(
+                      resumen.promedioExacto
+                    );
                     return (
                       <tr key={al.alumnoId} className="hover:bg-slate-50/70">
                         <td className="sticky left-0 z-10 bg-white px-4 py-3 font-medium text-[#0F172A] border-r border-[#E2E8F0]">
@@ -656,6 +788,9 @@ export function CalificacionesClient({
                               : notaActual !== undefined
                                 ? notaActual.toFixed(2)
                                 : "";
+                          const rangoInput = obtenerRangoColorCalificacion(
+                            parseNotaInput(val)
+                          );
                           return (
                             <td
                               key={c.id}
@@ -668,6 +803,7 @@ export function CalificacionesClient({
                                 max={10}
                                 aria-label={`Nota de ${al.apellido} ${al.nombre} en ${c.nombre}`}
                                 data-testid={`calif-${al.alumnoId}-${c.id}`}
+                                data-grade-color={rangoInput.toLowerCase()}
                                 value={val}
                                 onChange={(e) =>
                                   setNotaDraft((prev) => ({
@@ -682,7 +818,9 @@ export function CalificacionesClient({
                                   if (e.key === "Enter") e.currentTarget.blur();
                                 }}
                                 placeholder="—"
-                                className="w-20 rounded-md border border-[#E2E8F0] px-2 py-1 text-center text-sm tabular-nums focus:border-brand-primary focus:outline-none"
+                                className={`w-20 rounded-md border px-2 py-1 text-center text-sm tabular-nums focus:border-brand-primary focus:outline-none ${inputClassesPorRango(
+                                  rangoInput
+                                )}`}
                               />
                             </td>
                           );
@@ -693,12 +831,24 @@ export function CalificacionesClient({
                         >
                           <div className="flex flex-col items-center gap-1">
                             <div className="flex items-center gap-1.5">
-                              <span className="text-base font-bold text-[#0F172A] tabular-nums">
+                              <span
+                                data-testid={`nota-final-${al.alumnoId}-C${cuatrimestre}`}
+                                data-grade-color={rangoFinal.toLowerCase()}
+                                className={`text-base font-bold tabular-nums ${textClassNotaFinal(
+                                  rangoFinal
+                                )}`}
+                              >
                                 {resumen.notaFinal !== null ? resumen.notaFinal : "—"}
                               </span>
                               <StatusBadge estado={resumen.estado} />
                             </div>
-                            <span className="text-[11px] text-[#475569] tabular-nums">
+                            <span
+                              data-testid={`promedio-exacto-${al.alumnoId}-C${cuatrimestre}`}
+                              data-grade-color={rangoProm.toLowerCase()}
+                              className={`text-[11px] tabular-nums ${textClassPromedio(
+                                rangoProm
+                              )}`}
+                            >
                               {resumen.promedioExacto !== null
                                 ? `Exacto: ${resumen.promedioExacto.toFixed(2)} (${resumen.contenidosEvaluados}/${resumen.totalContenidos})`
                                 : `0/${resumen.totalContenidos} con nota`}
@@ -713,10 +863,59 @@ export function CalificacionesClient({
             </div>
           </div>
 
+          {/* Mobile (< 768px): Contenidos del cuatrimestre (editar/eliminar) + Tarjetas por alumno */}
+          {contenidosActuales.length > 0 && (
+            <div className="rounded-xl border border-[#E2E8F0] bg-white p-3 space-y-2 md:hidden">
+              <p className="text-xs font-semibold text-[#475569]">
+                Contenidos evaluados (C{cuatrimestre})
+              </p>
+              <div className="space-y-1.5">
+                {contenidosActuales.map((c) => (
+                  <div
+                    key={c.id}
+                    className="flex items-center justify-between gap-2 rounded-lg border border-[#E2E8F0] bg-brand-bg px-3 py-2"
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-semibold text-[#0F172A] truncate">
+                        {c.nombre}
+                      </p>
+                      <p className="text-[11px] text-[#475569] tabular-nums">
+                        {formatFechaCorta(c.fechaIso)} · U.{c.unidadRomano} ·{" "}
+                        {c.tipoActividadNombre} · {c.napCodigo}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => openEditContenido(c)}
+                        aria-label={`Editar contenido ${c.nombre}`}
+                        className="rounded p-1.5 text-[#475569] hover:bg-white hover:text-brand-primary"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => handleEliminarContenido(c.id)}
+                        aria-label={`Eliminar contenido ${c.nombre}`}
+                        className="rounded p-1.5 text-[#475569] hover:bg-brand-alert-soft hover:text-brand-alert-text"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Mobile (< 768px): Tarjetas por alumno */}
           <div className="space-y-4 md:hidden">
             {grilla.alumnos.map((al) => {
               const resumen = cuatrimestre === 1 ? al.resumenC1 : al.resumenC2;
+              const rangoFinal = obtenerRangoColorCalificacion(resumen.notaFinal);
+              const rangoProm = obtenerRangoColorCalificacion(
+                resumen.promedioExacto
+              );
               return (
                 <div
                   key={al.alumnoId}
@@ -727,13 +926,25 @@ export function CalificacionesClient({
                       {al.apellido}, {al.nombre}
                     </h3>
                     <div className="flex items-center gap-1.5">
-                      <span className="text-sm font-bold text-[#0F172A] tabular-nums">
+                      <span
+                        data-testid={`mobile-nota-final-${al.alumnoId}-C${cuatrimestre}`}
+                        data-grade-color={rangoFinal.toLowerCase()}
+                        className={`text-sm font-bold tabular-nums ${textClassNotaFinal(
+                          rangoFinal
+                        )}`}
+                      >
                         {resumen.notaFinal !== null ? resumen.notaFinal : "—"}
                       </span>
                       <StatusBadge estado={resumen.estado} />
                     </div>
                   </div>
-                  <p className="text-xs text-[#475569] tabular-nums">
+                  <p
+                    data-testid={`mobile-promedio-exacto-${al.alumnoId}-C${cuatrimestre}`}
+                    data-grade-color={rangoProm.toLowerCase()}
+                    className={`text-xs tabular-nums ${textClassPromedio(
+                      rangoProm
+                    )}`}
+                  >
                     {resumen.promedioExacto !== null
                       ? `Promedio exacto: ${resumen.promedioExacto.toFixed(2)} (${resumen.contenidosEvaluados}/${resumen.totalContenidos})`
                       : `0/${resumen.totalContenidos} contenidos con nota`}
@@ -748,6 +959,9 @@ export function CalificacionesClient({
                           : notaActual !== undefined
                             ? notaActual.toFixed(2)
                             : "";
+                      const rangoInput = obtenerRangoColorCalificacion(
+                        parseNotaInput(val)
+                      );
                       return (
                         <div
                           key={c.id}
@@ -768,6 +982,7 @@ export function CalificacionesClient({
                             min={1}
                             max={10}
                             aria-label={`Nota mobile ${al.apellido} ${c.nombre}`}
+                            data-grade-color={rangoInput.toLowerCase()}
                             value={val}
                             onChange={(e) =>
                               setNotaDraft((prev) => ({
@@ -778,8 +993,13 @@ export function CalificacionesClient({
                             onBlur={() =>
                               handleGuardarNota(al.alumnoId, c.id, val)
                             }
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") e.currentTarget.blur();
+                            }}
                             placeholder="1..10"
-                            className="w-20 shrink-0 rounded-md border border-[#E2E8F0] bg-white px-2 py-1 text-center text-xs tabular-nums"
+                            className={`w-20 shrink-0 rounded-md border px-2 py-1 text-center text-xs tabular-nums focus:border-brand-primary focus:outline-none ${inputClassesPorRango(
+                              rangoInput
+                            )}`}
                           />
                         </div>
                       );

@@ -30,3 +30,33 @@ El sistema SHALL permitir dar de alta un nuevo alumno (apellido y nombre) direct
 #### Scenario: Alumno agregado al tomar asistencia aparece en Calificaciones
 - **WHEN** el docente agrega al alumno `"Gómez, Sofía"` desde la vista de Ausencias del curso
 - **THEN** el alumno aparece de inmediato ordenado alfabéticamente en la grilla de Ausencias y queda disponible en la grilla de Calificaciones del curso
+
+### Requirement: Marcado y restauración de días sin clase con motivo por curso y fecha
+El sistema SHALL permitir marcar cualquier fecha de cursada de un curso como **día sin clase** indicando un motivo (`AUSENCIA_DOCENTE`, `FERIADO`, `PARO`, `JORNADA` u `OTRO`) y una observación breve opcional, así como modificar el motivo o restaurar la clase posteriormente.
+
+#### Scenario: Marcar una fecha como ausencia docente en desktop
+- **WHEN** el docente hace clic en el encabezado de una fecha de cursada en `/cursos/[cursoId]/ausencias` en desktop, selecciona el motivo `"Ausencia docente"` (valor por defecto) y confirma
+- **THEN** el sistema persiste el día sin clase para ese curso y fecha, bloquea visualmente toda la columna con `"—"`, muestra el indicador corto del motivo en el encabezado y descuenta 1 clase del contador del cuatrimestre
+
+#### Scenario: Gestionar días sin clase desde mobile
+- **WHEN** el docente abre `/cursos/[cursoId]/ausencias` en mobile, presiona el botón `"Días sin clase"`, elige una fecha con motivo `"Feriado"` y confirma
+- **THEN** el sistema guarda el día sin clase, descuenta 1 clase del contador del cuatrimestre y muestra el chip de esa fecha grisado y deshabilitado con `"—"` en las tarjetas de alumnos
+
+#### Scenario: Restaurar una clase preserva ausencias previas de alumnos
+- **WHEN** una fecha tenía una ausencia `"AUSENTE"` registrada para un alumno, el docente la marca como día sin clase (motivo `"Ausencia docente"`) y luego decide restaurar la clase
+- **THEN** mientras la fecha está marcada sin clase la ausencia del alumno no suma en los totales del cuatrimestre ni permite edición en esa celda; al restaurar la clase, la ausencia previa vuelve a mostrarse y contabilizarse
+
+#### Scenario: Rechazo de motivo de día sin clase no permitido
+- **WHEN** se intenta registrar un día sin clase con un motivo distinto de `"AUSENCIA_DOCENTE"`, `"FERIADO"`, `"PARO"`, `"JORNADA"` u `"OTRO"`
+- **THEN** el sistema rechaza la operación por validación de dominio
+
+### Requirement: Nomenclatura "Asistencias" y ruta canónica `/cursos/[cursoId]/asistencias`
+La aplicación SHALL mostrar la etiqueta **"Asistencias"** en todos los accesos y textos visibles de la sección de toma de asistencia (Inicio, pestañas del curso, listado de cursos, login y metadatos), servir dicha vista en la ruta canónica `/cursos/[cursoId]/asistencias`, y redirigir `/cursos/[cursoId]` y `/cursos/[cursoId]/ausencias` hacia `/cursos/[cursoId]/asistencias`.
+
+#### Scenario: Navegación desde Inicio y desde la tarjeta de curso hacia Asistencias
+- **WHEN** un docente autenticado hace clic en `"Asistencias"` desde `/` o hace clic en una tarjeta de curso en `/cursos`
+- **THEN** la aplicación navega a `/cursos/[cursoId]/asistencias` y muestra activa la pestaña `"Asistencias"`
+
+#### Scenario: Compatibilidad de ruta previa `/cursos/[cursoId]/ausencias`
+- **WHEN** un usuario autenticado abre directamente la URL `/cursos/[cursoId]/ausencias`
+- **THEN** el sistema redirige automáticamente a `/cursos/[cursoId]/asistencias` manteniendo la funcionalidad completa de la grilla

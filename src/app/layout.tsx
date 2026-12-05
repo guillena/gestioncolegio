@@ -18,7 +18,7 @@ const jetbrainsMono = JetBrains_Mono({
 export const metadata: Metadata = {
   title: "Sin Planilla — Menos planilla. Más tiempo.",
   description:
-    "Sin Planilla: gestión curricular, planificación cuatrimestral de NAPs, ausencias y evaluación anual por alumno.",
+    "Sin Planilla: gestión curricular, planificación cuatrimestral de NAPs, asistencias y evaluación anual por alumno.",
 };
 
 export default function RootLayout({

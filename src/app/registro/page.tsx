@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowLeft, UserPlus } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
+import { PasswordInput } from "@/components/PasswordInput";
 
 export default function RegistroPage() {
   const router = useRouter();
@@ -138,16 +139,14 @@ export default function RegistroPage() {
               >
                 Contraseña
               </label>
-              <input
+              <PasswordInput
                 id="reg-password"
-                type="password"
                 autoComplete="new-password"
                 required
                 minLength={6}
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Mín. 6 caracteres"
-                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-brand-primary focus:outline-none"
               />
             </div>
 
@@ -158,16 +157,14 @@ export default function RegistroPage() {
               >
                 Confirmar contraseña
               </label>
-              <input
+              <PasswordInput
                 id="reg-confirm"
-                type="password"
                 autoComplete="new-password"
                 required
                 minLength={6}
                 value={confirmacion}
                 onChange={(e) => setConfirmacion(e.target.value)}
                 placeholder="Repetir contraseña"
-                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-brand-primary focus:outline-none"
               />
             </div>
           </div>

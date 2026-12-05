@@ -4,6 +4,7 @@ import { deducirCuatrimestre, generarFechasCursada } from "@/lib/domain/ciclo-le
 import {
   calcularPromedioCuatrimestre,
   esNotaCuartoValida,
+  obtenerRangoColorCalificacion,
   redondearPromedioEscolar,
 } from "@/lib/domain/calificaciones";
 import {
@@ -127,6 +128,36 @@ describe("Calificaciones (.00/.25/.50/.75) y regla exacta de redondeo", () => {
 
     // Sin notas -> SIN_EVALUAR
     expect(calcularPromedioCuatrimestre(2, []).estado).toBe("SIN_EVALUAR");
+  });
+
+  it("clasifica cromáticamente los rangos (0, 4) rojo, [4, 7) verde, [7, 10] azul y resto neutro", () => {
+    // Neutro en nulos, indefinidos, NaN y fuera de (0, 10]
+    expect(obtenerRangoColorCalificacion(null)).toBe("NEUTRO");
+    expect(obtenerRangoColorCalificacion(undefined)).toBe("NEUTRO");
+    expect(obtenerRangoColorCalificacion(Number.NaN)).toBe("NEUTRO");
+    expect(obtenerRangoColorCalificacion(-1)).toBe("NEUTRO");
+    expect(obtenerRangoColorCalificacion(0)).toBe("NEUTRO");
+    expect(obtenerRangoColorCalificacion(10.25)).toBe("NEUTRO");
+
+    // Rojo: entre 0 y 4 no inclusive
+    expect(obtenerRangoColorCalificacion(0.25)).toBe("ROJO");
+    expect(obtenerRangoColorCalificacion(1)).toBe("ROJO");
+    expect(obtenerRangoColorCalificacion(2.5)).toBe("ROJO");
+    expect(obtenerRangoColorCalificacion(3.75)).toBe("ROJO");
+    expect(obtenerRangoColorCalificacion(3.99)).toBe("ROJO");
+
+    // Verde: entre 4 inclusive y 7 no inclusive
+    expect(obtenerRangoColorCalificacion(4)).toBe("VERDE");
+    expect(obtenerRangoColorCalificacion(4.25)).toBe("VERDE");
+    expect(obtenerRangoColorCalificacion(5.5)).toBe("VERDE");
+    expect(obtenerRangoColorCalificacion(6.75)).toBe("VERDE");
+    expect(obtenerRangoColorCalificacion(6.99)).toBe("VERDE");
+
+    // Azul: entre 7 inclusive y 10 inclusive
+    expect(obtenerRangoColorCalificacion(7)).toBe("AZUL");
+    expect(obtenerRangoColorCalificacion(7.25)).toBe("AZUL");
+    expect(obtenerRangoColorCalificacion(8.5)).toBe("AZUL");
+    expect(obtenerRangoColorCalificacion(10)).toBe("AZUL");
   });
 
   it("valida los 3 únicos tipos de ausencia permitidos", () => {

@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { ArrowLeft, Lock, LogIn } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
+import { PasswordInput } from "@/components/PasswordInput";
 
 function LoginForm() {
   const router = useRouter();
@@ -52,7 +53,7 @@ function LoginForm() {
             Menos planilla. Más tiempo.
           </p>
           <p className="mt-2 text-sm text-[#475569]">
-            Iniciá sesión para acceder a cursos, ausencias, calificaciones e informes.
+            Iniciá sesión para acceder a cursos, asistencias, calificaciones e informes.
           </p>
         </div>
 
@@ -92,15 +93,13 @@ function LoginForm() {
             >
               Contraseña
             </label>
-            <input
+            <PasswordInput
               id="login-password"
-              type="password"
               autoComplete="current-password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="••••••••"
-              className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-brand-primary focus:outline-none"
             />
           </div>
 

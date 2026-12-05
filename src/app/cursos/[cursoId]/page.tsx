@@ -6,5 +6,5 @@ export default async function CursoIndexPage({
   params: Promise<{ cursoId: string }>;
 }) {
   const { cursoId } = await params;
-  redirect(`/cursos/${cursoId}/ausencias`);
+  redirect(`/cursos/${cursoId}/asistencias`);
 }

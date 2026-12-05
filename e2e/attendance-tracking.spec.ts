@@ -16,7 +16,7 @@ test.describe("Toma rápida de Ausencias y alta compartida de Alumnos", () => {
       .filter({ hasText: "2do 2da — Geografía" })
       .first();
     await cursoSeed.getByRole("link").click();
-    await expect(page).toHaveURL(/\/ausencias$/, { timeout: 15000 });
+    await expect(page).toHaveURL(/\/asistencias$/, { timeout: 15000 });
 
     await expect(page.getByRole("button", { name: /1\.º Cuatrimestre \(18 clases\)/ })).toBeVisible();
 
@@ -42,8 +42,8 @@ test.describe("Toma rápida de Ausencias y alta compartida de Alumnos", () => {
     await expect(cellBtn).toContainText("T");
 
     // Verificar que el alumno recién creado aparece automáticamente en Calificaciones
-    await page.getByRole("link", { name: "Calificaciones" }).click();
-    await expect(page).toHaveURL(/\/calificaciones$/);
+    await page.getByRole("link", { name: "Calificaciones", exact: true }).click();
+    await expect(page).toHaveURL(/\/calificaciones$/, { timeout: 15000 });
     await expect(page.locator(`text=AlTest-${tag}, Sofía >> visible=true`).first()).toBeVisible();
 
     // Y viceversa: agregar un alumno desde Calificaciones debe aparecer automáticamente en Ausencias
@@ -53,8 +53,13 @@ test.describe("Toma rápida de Ausencias y alta compartida de Alumnos", () => {
     await page.getByRole("button", { name: "Guardar alumno" }).click();
     await expect(page.locator(`text=CalAl-${tag}, Mateo >> visible=true`).first()).toBeVisible();
 
-    await page.getByRole("link", { name: "Ausencias", exact: true }).click();
-    await expect(page).toHaveURL(/\/ausencias$/);
+    await page.getByRole("link", { name: "Asistencias", exact: true }).click();
+    await expect(page).toHaveURL(/\/asistencias$/, { timeout: 15000 });
     await expect(page.locator(`text=CalAl-${tag}, Mateo >> visible=true`).first()).toBeVisible();
+
+    // Compatibilidad: /cursos/[id]/ausencias redirige automáticamente a /cursos/[id]/asistencias
+    const legacyUrl = page.url().replace(/\/asistencias$/, "/ausencias");
+    await page.goto(legacyUrl);
+    await expect(page).toHaveURL(/\/asistencias$/, { timeout: 15000 });
   });
 });

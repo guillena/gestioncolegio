@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { ChevronDown, Pencil, Plus, Trash2 } from "lucide-react";
 import {
   actualizarCursoAction,
   crearCursoAction,
@@ -11,6 +11,10 @@ import {
 } from "@/app/actions";
 import { CrudModal } from "@/components/CrudModal";
 import { DIAS_SEMANA } from "@/lib/domain/ciclo-lectivo";
+import {
+  MATERIAS_SECUNDARIA_ARGENTINA,
+  filtrarMateriasSecundaria,
+} from "@/lib/domain/materias-secundaria";
 
 interface HorarioForm {
   diaSemana: number;
@@ -64,6 +68,8 @@ export function CursosClient({
   const [anioEscolar, setAnioEscolar] = useState("");
   const [division, setDivision] = useState("");
   const [materia, setMateria] = useState("");
+  const [materiasOpen, setMateriasOpen] = useState(false);
+  const [mostrarTodasMaterias, setMostrarTodasMaterias] = useState(false);
   const [docenteId, setDocenteId] = useState("");
   const [horarios, setHorarios] = useState<HorarioForm[]>([
     { diaSemana: 2, horaInicio: "15:15", horaFin: "17:15" },
@@ -80,6 +86,20 @@ export function CursosClient({
     [cursos, filtroInstitucion, filtroCiclo]
   );
 
+  const materiasSugeridas = useMemo(
+    () =>
+      mostrarTodasMaterias
+        ? [...MATERIAS_SECUNDARIA_ARGENTINA]
+        : filtrarMateriasSecundaria(materia),
+    [materia, mostrarTodasMaterias]
+  );
+
+  const debeMostrarDropdownMaterias =
+    materiasOpen &&
+    materiasSugeridas.length > 0 &&
+    (mostrarTodasMaterias ||
+      !(materiasSugeridas.length === 1 && materiasSugeridas[0] === materia.trim()));
+
   const openCreateModal = () => {
     setModalMode("create");
     setEditingId(null);
@@ -88,6 +108,8 @@ export function CursosClient({
     setAnioEscolar("");
     setDivision("");
     setMateria("");
+    setMateriasOpen(false);
+    setMostrarTodasMaterias(false);
     setDocenteId("");
     setHorarios([{ diaSemana: 2, horaInicio: "15:15", horaFin: "17:15" }]);
     setFormError(null);
@@ -102,6 +124,8 @@ export function CursosClient({
     setAnioEscolar(curso.anioEscolar);
     setDivision(curso.division);
     setMateria(curso.materia);
+    setMateriasOpen(false);
+    setMostrarTodasMaterias(false);
     setDocenteId(curso.docente?.id ?? "");
     setHorarios(
       curso.horarios.map((h) => ({
@@ -117,6 +141,8 @@ export function CursosClient({
   const closeModal = () => {
     setModalMode(null);
     setEditingId(null);
+    setMateriasOpen(false);
+    setMostrarTodasMaterias(false);
     setFormError(null);
   };
 
@@ -178,7 +204,7 @@ export function CursosClient({
         <div>
           <h1 className="text-2xl font-semibold text-[#0F172A]">Cursos</h1>
           <p className="mt-1 text-sm text-[#475569]">
-            Hacé clic en un curso para gestionar sus ausencias, calificaciones e informe final.
+            Hacé clic en un curso para gestionar sus asistencias, calificaciones e informe final.
           </p>
         </div>
         <button
@@ -422,18 +448,96 @@ export function CursosClient({
                   className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-brand-primary focus:outline-none"
                 />
               </div>
-              <div>
+              <div
+                className="relative"
+                onBlur={(e) => {
+                  if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+                    setMateriasOpen(false);
+                    setMostrarTodasMaterias(false);
+                  }
+                }}
+              >
                 <label htmlFor="curso-materia" className="block text-sm font-medium text-[#0F172A]">
                   Materia *
                 </label>
-                <input
-                  id="curso-materia"
-                  required
-                  value={materia}
-                  onChange={(e) => setMateria(e.target.value)}
-                  placeholder="Ej. Geografía"
-                  className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-brand-primary focus:outline-none"
-                />
+                <div className="relative mt-1">
+                  <input
+                    id="curso-materia"
+                    required
+                    autoComplete="off"
+                    value={materia}
+                    onChange={(e) => {
+                      setMateria(e.target.value);
+                      setMostrarTodasMaterias(false);
+                      setMateriasOpen(true);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") {
+                        setMateriasOpen(false);
+                        setMostrarTodasMaterias(false);
+                      }
+                    }}
+                    placeholder="Elegí o escribí una materia..."
+                    className="w-full rounded-lg border border-[#E2E8F0] py-2 pl-3 pr-9 text-sm focus:border-brand-primary focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    aria-label="Mostrar materias sugeridas"
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => {
+                      if (debeMostrarDropdownMaterias) {
+                        setMateriasOpen(false);
+                        setMostrarTodasMaterias(false);
+                      } else {
+                        setMostrarTodasMaterias(true);
+                        setMateriasOpen(true);
+                      }
+                    }}
+                    className="absolute inset-y-0 right-0 flex items-center px-2.5 text-[#475569] hover:text-[#0F172A]"
+                  >
+                    <ChevronDown
+                      className={`h-4 w-4 transition-transform ${
+                        debeMostrarDropdownMaterias ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+                </div>
+
+                {debeMostrarDropdownMaterias && (
+                  <ul
+                    role="listbox"
+                    aria-label="Materias sugeridas"
+                    className="absolute z-30 mt-1 max-h-48 w-full overflow-y-auto rounded-lg border border-[#E2E8F0] bg-white py-1 shadow-lg"
+                  >
+                    {materiasSugeridas.map((op) => {
+                      const seleccionada = op === materia;
+                      return (
+                        <li
+                          key={op}
+                          role="option"
+                          aria-selected={seleccionada}
+                        >
+                          <button
+                            type="button"
+                            onMouseDown={(e) => e.preventDefault()}
+                            onClick={() => {
+                              setMateria(op);
+                              setMateriasOpen(false);
+                              setMostrarTodasMaterias(false);
+                            }}
+                            className={`w-full px-3 py-1.5 text-left text-sm transition-colors ${
+                              seleccionada
+                                ? "bg-brand-primary-soft font-medium text-brand-primary"
+                                : "text-[#0F172A] hover:bg-slate-100"
+                            }`}
+                          >
+                            {op}
+                          </button>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
               </div>
               <div>
                 <label htmlFor="curso-docente" className="block text-sm font-medium text-[#0F172A]">

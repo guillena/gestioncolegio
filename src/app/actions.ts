@@ -44,6 +44,7 @@ import {
   guardarInformeFinalAlumno,
 } from "@/lib/services/final-report";
 import {
+  actualizarContenido,
   agregarSiguienteUnidadCurso,
   crearContenido,
   crearNapCurso,
@@ -320,7 +321,7 @@ export async function agregarHorarioCursoAction(
   try {
     const session = await requireSession();
     const data = await agregarHorarioCurso(session.uid, cursoId, input);
-    revalidatePath(`/cursos/${cursoId}/ausencias`);
+    revalidatePath(`/cursos/${cursoId}/asistencias`);
     revalidatePath("/cursos");
     return { ok: true, data };
   } catch (err) {
@@ -335,7 +336,7 @@ export async function eliminarHorarioCursoAction(
   try {
     const session = await requireSession();
     await eliminarHorarioCurso(session.uid, horarioId);
-    revalidatePath(`/cursos/${cursoId}/ausencias`);
+    revalidatePath(`/cursos/${cursoId}/asistencias`);
     revalidatePath("/cursos");
     return { ok: true };
   } catch (err) {
@@ -352,7 +353,7 @@ export async function crearAlumnoAction(input: {
   try {
     const session = await requireSession();
     const data = await crearAlumno(session.uid, input);
-    revalidatePath(`/cursos/${input.cursoId}/ausencias`);
+    revalidatePath(`/cursos/${input.cursoId}/asistencias`);
     revalidatePath(`/cursos/${input.cursoId}/calificaciones`);
     revalidatePath(`/cursos/${input.cursoId}/informe-final`);
     revalidatePath("/cursos");
@@ -370,7 +371,7 @@ export async function actualizarAlumnoAction(
   try {
     const session = await requireSession();
     const data = await actualizarAlumno(session.uid, id, input);
-    revalidatePath(`/cursos/${cursoId}/ausencias`);
+    revalidatePath(`/cursos/${cursoId}/asistencias`);
     revalidatePath(`/cursos/${cursoId}/calificaciones`);
     revalidatePath(`/cursos/${cursoId}/informe-final`);
     return { ok: true, data };
@@ -386,7 +387,7 @@ export async function eliminarAlumnoAction(
   try {
     const session = await requireSession();
     await eliminarAlumno(session.uid, id);
-    revalidatePath(`/cursos/${cursoId}/ausencias`);
+    revalidatePath(`/cursos/${cursoId}/asistencias`);
     revalidatePath(`/cursos/${cursoId}/calificaciones`);
     revalidatePath(`/cursos/${cursoId}/informe-final`);
     revalidatePath("/cursos");
@@ -405,7 +406,7 @@ export async function guardarDiaSinClaseAction(input: {
   try {
     const session = await requireSession();
     const data = await guardarDiaSinClase(session.uid, input);
-    revalidatePath(`/cursos/${input.cursoId}/ausencias`);
+    revalidatePath(`/cursos/${input.cursoId}/asistencias`);
     revalidatePath(`/cursos/${input.cursoId}/informe-final`);
     return { ok: true, data };
   } catch (err) {
@@ -420,7 +421,7 @@ export async function eliminarDiaSinClaseAction(
   try {
     const session = await requireSession();
     await eliminarDiaSinClase(session.uid, cursoId, fecha);
-    revalidatePath(`/cursos/${cursoId}/ausencias`);
+    revalidatePath(`/cursos/${cursoId}/asistencias`);
     revalidatePath(`/cursos/${cursoId}/informe-final`);
     return { ok: true };
   } catch (err) {
@@ -446,7 +447,7 @@ export async function guardarAusenciaAction(input: {
         tipo: input.tipo,
       });
     }
-    revalidatePath(`/cursos/${input.cursoId}/ausencias`);
+    revalidatePath(`/cursos/${input.cursoId}/asistencias`);
     revalidatePath(`/cursos/${input.cursoId}/informe-final`);
     return { ok: true };
   } catch (err) {
@@ -513,6 +514,29 @@ export async function crearContenidoAction(input: {
   try {
     const session = await requireSession();
     const data = await crearContenido(session.uid, input);
+    revalidatePath(`/cursos/${input.cursoId}/calificaciones`);
+    revalidatePath(`/cursos/${input.cursoId}/informe-final`);
+    revalidatePath("/cursos");
+    return { ok: true, data };
+  } catch (err) {
+    return handleError(err);
+  }
+}
+
+export async function actualizarContenidoAction(
+  id: string,
+  input: {
+    cursoId: string;
+    nombre: string;
+    fecha: string;
+    unidadId: string;
+    tipoActividadId: string;
+    napId: string;
+  }
+): Promise<ActionResult> {
+  try {
+    const session = await requireSession();
+    const data = await actualizarContenido(session.uid, id, input);
     revalidatePath(`/cursos/${input.cursoId}/calificaciones`);
     revalidatePath(`/cursos/${input.cursoId}/informe-final`);
     revalidatePath("/cursos");

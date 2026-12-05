@@ -171,7 +171,7 @@ export function AusenciasClient({
         tipo: next,
       });
       if (!res.ok) {
-        setError(res.error ?? "No se pudo guardar la ausencia.");
+        setError(res.error ?? "No se pudo guardar la asistencia.");
       }
       router.refresh();
     });

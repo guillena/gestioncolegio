@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CalendarCheck2, ClipboardCheck, Clock, FileText } from "lucide-react";
+import {
+  CalendarCheck2,
+  ClipboardCheck,
+  Clock,
+  FileSpreadsheet,
+  FileText,
+} from "lucide-react";
 import { nombreDiaSemana } from "@/lib/domain/ciclo-lectivo";
 
 interface CursoHeaderProps {
@@ -23,7 +29,7 @@ export function CursoHeader({ curso }: CursoHeaderProps) {
   const base = `/cursos/${curso.id}`;
 
   const tabs = [
-    { href: `${base}/ausencias`, label: "Ausencias", icon: CalendarCheck2 },
+    { href: `${base}/asistencias`, label: "Asistencias", icon: CalendarCheck2 },
     { href: `${base}/calificaciones`, label: "Calificaciones", icon: ClipboardCheck },
     { href: `${base}/informe-final`, label: "Informe Final", icon: FileText },
   ];
@@ -65,12 +71,23 @@ export function CursoHeader({ curso }: CursoHeaderProps) {
             </span>
           </div>
         </div>
-        <Link
-          href="/cursos"
-          className="text-sm font-medium text-brand-primary hover:text-brand-primary-hover shrink-0"
-        >
-          ← Volver a cursos
-        </Link>
+        <div className="flex flex-wrap items-center gap-3 shrink-0">
+          <a
+            href={`/api/cursos/${curso.id}/excel`}
+            download
+            data-testid="btn-descargar-excel"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#E2E8F0] bg-white px-3 py-1.5 text-xs font-medium text-[#0F172A] hover:border-brand-primary hover:bg-brand-primary-soft/50 hover:text-brand-primary transition-colors"
+          >
+            <FileSpreadsheet className="h-4 w-4 text-brand-primary" />
+            <span>Descargar Excel</span>
+          </a>
+          <Link
+            href="/"
+            className="text-sm font-medium text-brand-primary hover:text-brand-primary-hover shrink-0"
+          >
+            ← Volver al inicio
+          </Link>
+        </div>
       </div>
 
       <nav

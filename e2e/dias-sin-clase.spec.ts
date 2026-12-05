@@ -19,7 +19,7 @@ test.describe("Días sin clase y motivos (ausencia docente, feriado, etc.)", () 
       .filter({ hasText: "2do 2da — Geografía" })
       .first();
     await cursoSeed.getByRole("link").click();
-    await expect(page).toHaveURL(/\/ausencias$/, { timeout: 15000 });
+    await expect(page).toHaveURL(/\/asistencias$/, { timeout: 15000 });
 
     // Estado inicial: 18 clases en C1
     await expect(
@@ -75,8 +75,8 @@ test.describe("Días sin clase y motivos (ausencia docente, feriado, etc.)", () 
     await expect(page.getByText(/sugerido:\s*35/i)).toBeVisible();
 
     // Volver a Ausencias y restaurar la clase
-    await page.getByRole("link", { name: "Ausencias", exact: true }).click();
-    await expect(page).toHaveURL(/\/ausencias$/, { timeout: 15000 });
+    await page.getByRole("link", { name: "Asistencias", exact: true }).click();
+    await expect(page).toHaveURL(/\/asistencias$/, { timeout: 15000 });
 
     if (isMobile) {
       await page.getByRole("button", { name: "Días sin clase" }).click();

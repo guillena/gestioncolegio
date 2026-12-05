@@ -1,34 +1,10 @@
-import { notFound } from "next/navigation";
-import { CursoHeader } from "@/components/CursoHeader";
-import { requirePageSession } from "@/lib/auth-server";
-import { obtenerCursoDetalle } from "@/lib/services/institutions-and-cycles";
-import { obtenerGrillaAusencias } from "@/lib/services/attendance-tracking";
-import { AusenciasClient } from "./AusenciasClient";
+import { redirect } from "next/navigation";
 
-export const dynamic = "force-dynamic";
-
-export default async function CursoAusenciasPage({
+export default async function CursoAusenciasRedirectPage({
   params,
 }: {
   params: Promise<{ cursoId: string }>;
 }) {
-  const session = await requirePageSession();
   const { cursoId } = await params;
-  const [curso, grillaC1, grillaC2] = await Promise.all([
-    obtenerCursoDetalle(session.uid, cursoId),
-    obtenerGrillaAusencias(session.uid, cursoId, 1),
-    obtenerGrillaAusencias(session.uid, cursoId, 2),
-  ]);
-  if (!curso || !grillaC1 || !grillaC2) notFound();
-
-  return (
-    <div className="mx-auto max-w-[1440px] space-y-6">
-      <CursoHeader curso={curso} />
-      <AusenciasClient
-        cursoId={curso.id}
-        grillaC1={grillaC1}
-        grillaC2={grillaC2}
-      />
-    </div>
-  );
+  redirect(`/cursos/${cursoId}/asistencias`);
 }

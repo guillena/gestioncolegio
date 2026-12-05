@@ -29,7 +29,7 @@ test.describe("Autenticación de administrador y protección de rutas/API", () =
 
     // 3. Credenciales incorrectas -> muestra alerta y permanece en /login
     await page.getByLabel("Usuario").fill("admin");
-    await page.getByLabel("Contraseña").fill("clave-incorrecta");
+    await page.getByLabel("Contraseña", { exact: true }).fill("clave-incorrecta");
     await page.getByRole("button", { name: "Iniciar sesión" }).click();
     await expect(
       page.locator('[role="alert"]:not(#__next-route-announcer__)')

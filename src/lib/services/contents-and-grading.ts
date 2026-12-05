@@ -24,9 +24,43 @@ import {
   assertCursoOwnership,
 } from "@/lib/services/ownership";
 
+export const TIPOS_ACTIVIDAD_POR_DEFECTO = [
+  "Actividad de clase",
+  "TP individual",
+  "TP Grupal",
+  "Lección",
+  "Evaluación",
+  "Otros",
+] as const;
+
 export async function listarTiposActividad() {
-  return prisma.tipoActividad.findMany({
-    orderBy: { nombre: "asc" },
+  let existentes = await prisma.tipoActividad.findMany();
+  const nombresExistentesLower = new Set(
+    existentes.map((t) => t.nombre.trim().toLowerCase())
+  );
+  const faltantes = TIPOS_ACTIVIDAD_POR_DEFECTO.filter(
+    (nombre) => !nombresExistentesLower.has(nombre.toLowerCase())
+  );
+
+  if (faltantes.length > 0) {
+    await prisma.tipoActividad.createMany({
+      data: faltantes.map((nombre) => ({ nombre })),
+      skipDuplicates: true,
+    });
+    existentes = await prisma.tipoActividad.findMany();
+  }
+
+  const ordenDefecto = new Map<string, number>(
+    TIPOS_ACTIVIDAD_POR_DEFECTO.map((nombre, idx) => [nombre.toLowerCase(), idx])
+  );
+
+  return [...existentes].sort((a, b) => {
+    const idxA = ordenDefecto.get(a.nombre.trim().toLowerCase());
+    const idxB = ordenDefecto.get(b.nombre.trim().toLowerCase());
+    if (idxA !== undefined && idxB !== undefined) return idxA - idxB;
+    if (idxA !== undefined) return -1;
+    if (idxB !== undefined) return 1;
+    return a.nombre.localeCompare(b.nombre, "es", { sensitivity: "base" });
   });
 }
 
@@ -96,6 +130,50 @@ export async function crearContenido(usuarioId: string, input: unknown) {
   });
 }
 
+export async function actualizarContenido(
+  usuarioId: string,
+  id: string,
+  input: unknown
+) {
+  const data = contenidoSchema.parse(input);
+  await assertContenidoOwnership(id, usuarioId);
+  await assertCursoOwnership(data.cursoId, usuarioId);
+
+  const [existente, unidad, nap] = await Promise.all([
+    prisma.contenido.findUnique({ where: { id }, select: { cursoId: true } }),
+    prisma.unidad.findFirst({
+      where: { id: data.unidadId, cursoId: data.cursoId },
+      select: { id: true },
+    }),
+    prisma.nap.findFirst({
+      where: { id: data.napId, cursoId: data.cursoId },
+      select: { id: true },
+    }),
+  ]);
+
+  if (!existente || existente.cursoId !== data.cursoId || !unidad || !nap) {
+    throw new DomainConflictError(
+      "La unidad o el NAP seleccionado no pertenece al curso del contenido."
+    );
+  }
+
+  return prisma.contenido.update({
+    where: { id },
+    data: {
+      nombre: data.nombre,
+      fecha: parseUtcDate(data.fecha),
+      unidadId: data.unidadId,
+      tipoActividadId: data.tipoActividadId,
+      napId: data.napId,
+    },
+    include: {
+      unidad: true,
+      tipoActividad: true,
+      nap: true,
+    },
+  });
+}
+
 export async function eliminarContenido(usuarioId: string, id: string) {
   await assertContenidoOwnership(id, usuarioId);
   return prisma.contenido.delete({ where: { id } });
@@ -138,9 +216,12 @@ export interface ContenidoGrilla {
   nombre: string;
   fechaIso: string;
   cuatrimestre: CuatrimestreDeducido;
+  unidadId: string;
   unidadNumero: number;
   unidadRomano: string;
+  tipoActividadId: string;
   tipoActividadNombre: string;
+  napId: string;
   napCodigo: string;
   napDescripcion: string;
 }
@@ -191,9 +272,12 @@ export async function obtenerGrillaCalificaciones(
       nombre: c.nombre,
       fechaIso,
       cuatrimestre: deducirCuatrimestre(fechaIso, curso.cicloLectivo),
+      unidadId: c.unidadId,
       unidadNumero: c.unidad.numero,
       unidadRomano: aNumeroRomano(c.unidad.numero),
+      tipoActividadId: c.tipoActividadId,
       tipoActividadNombre: c.tipoActividad.nombre,
+      napId: c.napId,
       napCodigo: c.nap.codigo,
       napDescripcion: c.nap.descripcion,
     };

@@ -9,10 +9,13 @@ import {
 } from "@/lib/services/institutions-and-cycles";
 import { crearAlumno } from "@/lib/services/attendance-tracking";
 import {
+  TIPOS_ACTIVIDAD_POR_DEFECTO,
+  actualizarContenido,
   agregarSiguienteUnidadCurso,
   crearContenido,
   crearNapCurso,
   crearTipoActividad,
+  listarTiposActividad,
   obtenerGrillaCalificaciones,
   registrarCalificacion,
 } from "@/lib/services/contents-and-grading";
@@ -62,6 +65,14 @@ describe("Servicio contents-and-grading", () => {
 
     const u5 = await agregarSiguienteUnidadCurso(usuarioId, curso.id);
     expect(u5.romano).toBe("V");
+
+    // Verificar los 6 tipos de actividad por defecto al inicio en el orden esperado
+    const tiposDefecto = await listarTiposActividad();
+    expect(tiposDefecto.slice(0, 6).map((t) => t.nombre)).toEqual([
+      ...TIPOS_ACTIVIDAD_POR_DEFECTO,
+    ]);
+    const tpGrupal = tiposDefecto.find((t) => t.nombre === "TP Grupal")!;
+    expect(tpGrupal).toBeDefined();
 
     const tipo = await crearTipoActividad({ nombre: `Taller ${suffix}` });
     tipoId = tipo.id;
@@ -129,5 +140,27 @@ describe("Servicio contents-and-grading", () => {
     expect(sol.resumenC1.estado).toBe("APROBADO");
     expect(tomas.resumenC1.notaFinal).toBe(6);
     expect(tomas.resumenC1.estado).toBe("NO_APROBADO");
+
+    // Editar contenido existente cambiando nombre y tipo a TP Grupal sin perder calificaciones
+    await actualizarContenido(usuarioId, c1.id, {
+      cursoId: curso.id,
+      nombre: "Tema A Editado",
+      fecha: `${anio}-04-12`,
+      unidadId: u5.id,
+      tipoActividadId: tpGrupal.id,
+      napId: nap.id,
+    });
+
+    const grillaEditada = await obtenerGrillaCalificaciones(usuarioId, curso.id);
+    const c1Editado = grillaEditada!.contenidosC1.find((c) => c.id === c1.id)!;
+    expect(c1Editado.nombre).toBe("Tema A Editado");
+    expect(c1Editado.tipoActividadNombre).toBe("TP Grupal");
+    expect(c1Editado.tipoActividadId).toBe(tpGrupal.id);
+
+    const solTrasEdicion = grillaEditada!.alumnos.find(
+      (a) => a.alumnoId === alCompleto.id
+    )!;
+    expect(solTrasEdicion.notasPorContenido[c1.id]).toBe(6.0);
+    expect(solTrasEdicion.resumenC1.notaFinal).toBe(7);
   });
 });

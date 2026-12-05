@@ -15,7 +15,7 @@ test.describe("Informe Final por curso y descarga directa de PDF", () => {
       .filter({ hasText: "2do 2da — Geografía" })
       .first();
     await cursoSeed.getByRole("link").click();
-    await expect(page).toHaveURL(/\/ausencias$/);
+    await expect(page).toHaveURL(/\/asistencias$/);
 
     // Ir a la nueva pestaña Informe Final
     await page.getByRole("link", { name: "Informe Final", exact: true }).click();

@@ -58,8 +58,15 @@ test.describe("Multicolegio: registro, aislamiento entre cuentas y perfil propio
     );
     expect(pdfRes.status()).toBe(404);
 
-    const pageRes = await page.goto(`/cursos/${adminCursoId}/ausencias`);
-    expect(pageRes?.status()).toBe(404);
+    const pageRes = await page.goto(`/cursos/${adminCursoId}/asistencias`);
+    if (pageRes?.status() !== 404) {
+      // Con loading.tsx activo, Next.js inicia streaming con 200 y resuelve en la pantalla 404 sin exponer datos
+      await expect(page.getByRole("heading", { name: "404" })).toBeVisible({
+        timeout: 15000,
+      });
+    }
+    await expect(page.getByText("EES N.º 12")).toHaveCount(0);
+    await expect(page.getByText("Geografía")).toHaveCount(0);
 
     // 6. Ir a Mi cuenta desde la navegación
     await page.goto("/cursos");
@@ -67,7 +74,7 @@ test.describe("Multicolegio: registro, aislamiento entre cuentas y perfil propio
       await page.getByLabel("Abrir menú").click();
     }
     await page.getByRole("link", { name: "Mi cuenta" }).click();
-    await expect(page).toHaveURL(/\/cuenta$/);
+    await expect(page).toHaveURL(/\/cuenta$/, { timeout: 15000 });
 
     // 7. Editar nombre y login
     await page.getByLabel("Nombre completo").fill(`Editado ${tag}`);
@@ -94,7 +101,7 @@ test.describe("Multicolegio: registro, aislamiento entre cuentas y perfil propio
     await expect(page).toHaveURL(/\/login$/);
 
     await page.getByLabel("Usuario").fill(loginNuevo);
-    await page.getByLabel("Contraseña").fill("ClaveNueva456");
+    await page.getByLabel("Contraseña", { exact: true }).fill("ClaveNueva456");
     await page.getByRole("button", { name: "Iniciar sesión" }).click();
     await expect(page).toHaveURL(/\/$/, { timeout: 15000 });
 

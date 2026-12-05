@@ -8,6 +8,7 @@ import {
   CalendarRange,
   GraduationCap,
   LayoutDashboard,
+  Loader2,
   LogOut,
   Menu,
   PanelLeftClose,
@@ -34,6 +35,17 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [collapsed, setCollapsed] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
+
+  useEffect(() => {
+    setPendingHref(null);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!pendingHref) return;
+    const timer = window.setTimeout(() => setPendingHref(null), 10000);
+    return () => window.clearTimeout(timer);
+  }, [pendingHref]);
 
   useEffect(() => {
     try {
@@ -49,6 +61,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   if (pathname === "/login" || pathname === "/registro") {
     return <>{children}</>;
   }
+
+  const handleNavClick = (href: string) => {
+    setDrawerOpen(false);
+    if (href !== pathname) {
+      setPendingHref(href);
+    }
+  };
 
   const toggleCollapsed = () => {
     setCollapsed((prev) => {
@@ -79,9 +98,23 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="min-h-screen bg-brand-bg text-[#0F172A] flex flex-col lg:flex-row">
+      {/* Barra superior de progreso inmediato al navegar */}
+      {pendingHref && (
+        <div
+          aria-hidden="true"
+          className="fixed top-0 left-0 right-0 z-[60] h-1 bg-brand-primary/15 overflow-hidden"
+        >
+          <div className="h-full w-1/2 bg-brand-primary animate-nav-progress" />
+        </div>
+      )}
+
       {/* Mobile / Tablet Topbar */}
       <header className="lg:hidden sticky top-0 z-30 flex items-center justify-between border-b border-[#E2E8F0] bg-white px-4 py-3">
-        <Link href="/" className="flex items-center gap-2.5 font-semibold text-[#0F172A]">
+        <Link
+          href="/"
+          onClick={() => handleNavClick("/")}
+          className="flex items-center gap-2.5 font-semibold text-[#0F172A]"
+        >
           <BrandLogo size={32} className="h-8 w-8 shrink-0" />
           <span className="font-bold tracking-tight">Sin Planilla</span>
         </Link>
@@ -118,7 +151,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           >
             <Link
               href="/"
-              onClick={() => setDrawerOpen(false)}
+              onClick={() => handleNavClick("/")}
               title="Sin Planilla"
               className="flex items-center gap-2.5 font-semibold text-[#0F172A] min-w-0"
             >
@@ -170,13 +203,14 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <nav className="flex-1 space-y-1 p-3" aria-label="Navegación principal">
             {navItems.map((item) => {
               const Icon = item.icon;
-              const active = isActive(item.href);
+              const isPending = pendingHref === item.href;
+              const active = isPending || (!pendingHref && isActive(item.href));
               return (
                 <Link
                   key={item.href}
                   href={item.href}
                   title={item.label}
-                  onClick={() => setDrawerOpen(false)}
+                  onClick={() => handleNavClick(item.href)}
                   className={`flex items-center rounded-lg py-2.5 text-sm font-medium transition-colors ${
                     collapsed ? "lg:justify-center lg:px-2 gap-3 px-3" : "gap-3 px-3"
                   } ${
@@ -185,7 +219,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                       : "text-[#475569] hover:bg-slate-100 hover:text-[#0F172A]"
                   }`}
                 >
-                  <Icon className="h-4 w-4 shrink-0" />
+                  {isPending ? (
+                    <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+                  ) : (
+                    <Icon className="h-4 w-4 shrink-0" />
+                  )}
                   <span className={collapsed ? "lg:hidden" : ""}>{item.label}</span>
                 </Link>
               );
@@ -196,16 +234,20 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <Link
               href="/cuenta"
               title="Mi cuenta"
-              onClick={() => setDrawerOpen(false)}
+              onClick={() => handleNavClick("/cuenta")}
               className={`flex items-center rounded-lg py-2 text-sm font-medium transition-colors ${
                 collapsed ? "lg:justify-center lg:px-2 gap-3 px-3" : "gap-3 px-3"
               } ${
-                isActive("/cuenta")
+                pendingHref === "/cuenta" || (!pendingHref && isActive("/cuenta"))
                   ? "bg-brand-primary-soft text-brand-primary"
                   : "text-[#475569] hover:bg-slate-100 hover:text-[#0F172A]"
               }`}
             >
-              <UserCircle className="h-4 w-4 shrink-0" />
+              {pendingHref === "/cuenta" ? (
+                <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
+              ) : (
+                <UserCircle className="h-4 w-4 shrink-0" />
+              )}
               <span className={collapsed ? "lg:hidden" : ""}>Mi cuenta</span>
             </Link>
             <button
@@ -227,7 +269,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      <main className="flex-1 min-w-0">
+      <main className="relative flex-1 min-w-0">
+        {pendingHref && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="absolute inset-0 z-20 flex items-start justify-center bg-brand-bg/70 backdrop-blur-[1px] pt-20"
+          >
+            <div className="inline-flex items-center gap-2.5 rounded-xl border border-[#E2E8F0] bg-white px-4 py-2.5 shadow-sm">
+              <Loader2 className="h-4 w-4 animate-spin text-brand-primary" />
+              <span className="text-sm font-medium text-[#0F172A]">Cargando...</span>
+            </div>
+          </div>
+        )}
         <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 lg:px-8">
           {children}
         </div>

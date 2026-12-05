@@ -4,6 +4,27 @@ export const NOTA_APROBACION = 7;
 
 export type EstadoAprobacion = "APROBADO" | "NO_APROBADO" | "SIN_EVALUAR";
 
+export type RangoColorCalificacion = "ROJO" | "VERDE" | "AZUL" | "NEUTRO";
+
+/**
+ * Clasifica cromáticamente una calificación o promedio numérico:
+ * - 0 < nota < 4 -> "ROJO"
+ * - 4 <= nota < 7 -> "VERDE"
+ * - 7 <= nota <= 10 -> "AZUL"
+ * - vacía o fuera de rango -> "NEUTRO"
+ */
+export function obtenerRangoColorCalificacion(
+  nota: number | null | undefined
+): RangoColorCalificacion {
+  if (nota === null || nota === undefined || !Number.isFinite(nota)) {
+    return "NEUTRO";
+  }
+  if (nota > 0 && nota < 4) return "ROJO";
+  if (nota >= 4 && nota < 7) return "VERDE";
+  if (nota >= 7 && nota <= 10) return "AZUL";
+  return "NEUTRO";
+}
+
 export interface ResumenCuatrimestreAlumno {
   totalContenidos: number;
   contenidosEvaluados: number;

@@ -27,9 +27,11 @@ async function main() {
   // 1. Tipos de actividad base (únicos)
   const tiposBase = [
     "Actividad de clase",
-    "Evaluación",
+    "TP individual",
+    "TP Grupal",
     "Lección",
-    "Trabajo práctico",
+    "Evaluación",
+    "Otros",
   ];
   const tiposMap: Record<string, string> = {};
   for (const nombre of tiposBase) {
@@ -230,7 +232,7 @@ async function main() {
     "Relieve y climas de América",
     "2026-04-07",
     1,
-    "Trabajo práctico",
+    "TP individual",
     nap1.id
   );
   const c1b = await ensureContenido(
