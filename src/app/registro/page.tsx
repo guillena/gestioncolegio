@@ -10,6 +10,7 @@ import { PasswordInput } from "@/components/PasswordInput";
 export default function RegistroPage() {
   const router = useRouter();
   const [nombre, setNombre] = useState("");
+  const [apellido, setApellido] = useState("");
   const [nombreColegio, setNombreColegio] = useState("");
   const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
@@ -31,7 +32,7 @@ export default function RegistroPage() {
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ nombre, nombreColegio, login, password }),
+        body: JSON.stringify({ nombre, apellido, nombreColegio, login, password }),
       });
       const data = (await res.json()) as { ok?: boolean; error?: string };
       if (!res.ok || !data.ok) {
@@ -76,22 +77,44 @@ export default function RegistroPage() {
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label
-              htmlFor="reg-nombre"
-              className="block text-sm font-medium text-[#0F172A]"
-            >
-              Nombre completo
-            </label>
-            <input
-              id="reg-nombre"
-              type="text"
-              required
-              value={nombre}
-              onChange={(e) => setNombre(e.target.value)}
-              placeholder="Ej. María Gómez"
-              className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-brand-primary focus:outline-none"
-            />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label
+                htmlFor="reg-nombre"
+                className="block text-sm font-medium text-[#0F172A]"
+              >
+                Nombre
+              </label>
+              <input
+                id="reg-nombre"
+                type="text"
+                autoComplete="given-name"
+                required
+                value={nombre}
+                onChange={(e) => setNombre(e.target.value)}
+                placeholder="Ej. María"
+                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-brand-primary focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="reg-apellido"
+                className="block text-sm font-medium text-[#0F172A]"
+              >
+                Apellido
+              </label>
+              <input
+                id="reg-apellido"
+                type="text"
+                autoComplete="family-name"
+                required
+                value={apellido}
+                onChange={(e) => setApellido(e.target.value)}
+                placeholder="Ej. Gómez"
+                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-brand-primary focus:outline-none"
+              />
+            </div>
           </div>
 
           <div>

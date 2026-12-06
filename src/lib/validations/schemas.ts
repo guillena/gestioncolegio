@@ -54,11 +54,6 @@ export const docenteSchema = z.object({
     .email("Correo inválido")
     .optional()
     .or(z.literal("").transform(() => undefined)),
-  legajo: z
-    .string()
-    .trim()
-    .optional()
-    .or(z.literal("").transform(() => undefined)),
 });
 
 export const horarioCursadaSchema = z

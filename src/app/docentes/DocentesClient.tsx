@@ -15,7 +15,6 @@ interface DocenteItem {
   apellido: string;
   nombre: string;
   email: string | null;
-  legajo: string | null;
   cursos: {
     id: string;
     anioEscolar: string;
@@ -35,7 +34,6 @@ export function DocentesClient({ docentes }: { docentes: DocenteItem[] }) {
   const [apellido, setApellido] = useState("");
   const [nombre, setNombre] = useState("");
   const [email, setEmail] = useState("");
-  const [legajo, setLegajo] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
 
   const [listError, setListError] = useState<string | null>(null);
@@ -47,7 +45,6 @@ export function DocentesClient({ docentes }: { docentes: DocenteItem[] }) {
     setApellido("");
     setNombre("");
     setEmail("");
-    setLegajo("");
     setFormError(null);
     setConfirmDeleteId(null);
   };
@@ -58,7 +55,6 @@ export function DocentesClient({ docentes }: { docentes: DocenteItem[] }) {
     setApellido(doc.apellido);
     setNombre(doc.nombre);
     setEmail(doc.email ?? "");
-    setLegajo(doc.legajo ?? "");
     setFormError(null);
     setConfirmDeleteId(null);
   };
@@ -78,14 +74,13 @@ export function DocentesClient({ docentes }: { docentes: DocenteItem[] }) {
           apellido,
           nombre,
           email,
-          legajo,
         });
         if (!res.ok) {
           setFormError(res.error ?? "No se pudo actualizar el docente.");
           return;
         }
       } else {
-        const res = await crearDocenteAction({ apellido, nombre, email, legajo });
+        const res = await crearDocenteAction({ apellido, nombre, email });
         if (!res.ok) {
           setFormError(res.error ?? "No se pudo crear el docente.");
           return;
@@ -273,18 +268,6 @@ export function DocentesClient({ docentes }: { docentes: DocenteItem[] }) {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="nombre@colegio.edu.ar"
-                className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-brand-primary focus:outline-none"
-              />
-            </div>
-            <div>
-              <label htmlFor="docente-legajo" className="block text-sm font-medium text-[#0F172A]">
-                Legajo
-              </label>
-              <input
-                id="docente-legajo"
-                value={legajo}
-                onChange={(e) => setLegajo(e.target.value)}
-                placeholder="Ej. DOC-205"
                 className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-brand-primary focus:outline-none"
               />
             </div>

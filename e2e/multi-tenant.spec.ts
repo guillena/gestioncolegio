@@ -31,16 +31,29 @@ test.describe("Multicolegio: registro, aislamiento entre cuentas y perfil propio
     await page.getByRole("link", { name: "Crear cuenta" }).click();
     await expect(page).toHaveURL(/\/registro$/);
 
-    // 3. Registrar cuenta nueva con colegio inicial
-    await page.getByLabel("Nombre completo").fill(`Docente ${tag}`);
+    // 3. Registrar cuenta nueva con colegio inicial y docente automático
+    await page.getByLabel("Nombre", { exact: true }).fill("Docente");
+    await page.getByLabel("Apellido", { exact: true }).fill(tag);
     await page.getByLabel("Nombre del colegio").fill(colegioNombre);
     await page.getByLabel("Usuario (login)").fill(loginInicial);
     await page.getByLabel("Contraseña", { exact: true }).fill("ClaveInicial123");
     await page.getByLabel("Confirmar contraseña").fill("ClaveInicial123");
     await page.getByRole("button", { name: "Registrarme" }).click();
 
-    // Redirige autenticado a /cursos
+    // Redirige autenticado a /cursos y preselecciona al único docente en Nuevo curso
     await expect(page).toHaveURL(/\/cursos$/, { timeout: 15000 });
+    await page.getByRole("button", { name: "Nuevo curso" }).first().click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    const selectedOptionText = await page
+      .locator("#curso-docente option:checked")
+      .textContent();
+    expect(selectedOptionText).toBe(`${tag}, Docente`);
+    await page.getByRole("button", { name: "Cancelar" }).click();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+
+    // Verificar docente creado automáticamente en /docentes
+    await page.goto("/docentes");
+    await expect(page.getByText(`${tag}, Docente`)).toBeVisible();
 
     // 4. Verificar colegio inicial creado automáticamente y aislamiento respecto a admin
     await page.goto("/colegios");

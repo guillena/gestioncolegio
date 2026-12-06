@@ -85,13 +85,12 @@ async function main() {
         email: "laura.martinez@colegio.edu.ar",
       },
     },
-    update: { apellido: "Martínez", nombre: "Laura", legajo: "DOC-104" },
+    update: { apellido: "Martínez", nombre: "Laura" },
     create: {
       usuarioId: adminUser.id,
       apellido: "Martínez",
       nombre: "Laura",
       email: "laura.martinez@colegio.edu.ar",
-      legajo: "DOC-104",
     },
   });
 
@@ -115,6 +114,9 @@ async function main() {
       materia: "Geografía",
       docenteId: docente.id,
       preceptor: "Edith G.",
+      notas:
+        "<h2>Recordatorios del curso</h2><ul><li><p>Traer mapas mudos de América para la próxima clase.</p></li></ul><ul data-type=\"taskList\"><li data-type=\"taskItem\" data-checked=\"false\"><label><input type=\"checkbox\"><span></span></label><div><p>Revisar carpetas antes del cierre de C1</p></div></li></ul>",
+      notasUpdatedAt: new Date(),
     },
   });
 

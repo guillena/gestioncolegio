@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Pencil, Plus, Save, Trash2, UserPlus, X } from "lucide-react";
+import { FileSpreadsheet, Pencil, Plus, Save, Trash2, UserPlus, X } from "lucide-react";
 import {
   actualizarContenidoAction,
   agregarUnidadCursoAction,
@@ -13,6 +13,7 @@ import {
   eliminarContenidoAction,
   guardarCalificacionAction,
 } from "@/app/actions";
+import { ImportarAlumnosModal } from "@/components/ImportarAlumnosModal";
 import { StatusBadge } from "@/components/StatusBadge";
 import {
   obtenerRangoColorCalificacion,
@@ -99,6 +100,7 @@ export function CalificacionesClient({
   const [cuatrimestre, setCuatrimestre] = useState<1 | 2>(1);
   const [showAddContenido, setShowAddContenido] = useState(false);
   const [showAddAlumno, setShowAddAlumno] = useState(false);
+  const [importModalOpen, setImportModalOpen] = useState(false);
   const [alApellido, setAlApellido] = useState("");
   const [alNombre, setAlNombre] = useState("");
   const [alDocumento, setAlDocumento] = useState("");
@@ -364,6 +366,14 @@ export function CalificacionesClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setImportModalOpen(true)}
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-medium text-[#475569] hover:border-brand-primary hover:text-brand-primary transition-colors"
+          >
+            <FileSpreadsheet className="h-4 w-4" />
+            Importar alumnos
+          </button>
           <button
             type="button"
             onClick={() => setShowAddAlumno((prev) => !prev)}
@@ -1011,6 +1021,11 @@ export function CalificacionesClient({
           </div>
         </>
       )}
+      <ImportarAlumnosModal
+        cursoId={cursoId}
+        open={importModalOpen}
+        onClose={() => setImportModalOpen(false)}
+      />
     </div>
   );
 }

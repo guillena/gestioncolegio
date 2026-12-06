@@ -70,7 +70,6 @@ model Docente {
   apellido  String
   nombre    String
   email     String?
-  legajo    String?
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
   cursos    Curso[]
@@ -92,6 +91,8 @@ model Curso {
   docente         Docente?         @relation(fields: [docenteId], references: [id], onDelete: SetNull)
   preceptor       String?
   clasesEfectivas Int?
+  notas           String?
+  notasUpdatedAt  DateTime?
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
   horarios        HorarioCursada[]

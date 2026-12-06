@@ -76,6 +76,7 @@ test.describe("Vistas minimalistas y CRUD en modal (Colegios, Ciclos, Docentes y
     await expect(page.getByRole("dialog")).toHaveCount(0);
     await page.getByRole("button", { name: "Nuevo docente" }).first().click();
     await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(page.locator("#docente-legajo")).toHaveCount(0);
     await page.getByLabel("Apellido *").fill(`Doc-${tag}`);
     await page.getByLabel("Nombre *").fill("Elena");
     await page.getByLabel("Correo electrónico").fill("elena@colegio.edu.ar");
@@ -87,6 +88,7 @@ test.describe("Vistas minimalistas y CRUD en modal (Colegios, Ciclos, Docentes y
 
     await page.getByLabel(`Editar docente Doc-${tag}, Elena`).click();
     await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(page.locator("#docente-legajo")).toHaveCount(0);
     await expect(page.getByLabel("Correo electrónico")).toHaveValue("elena@colegio.edu.ar");
     await page.getByLabel("Nombre *").fill("Elena María");
     await page.getByRole("button", { name: "Guardar" }).click();
@@ -104,14 +106,14 @@ test.describe("Vistas minimalistas y CRUD en modal (Colegios, Ciclos, Docentes y
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.getByLabel("Colegio / Institución *").selectOption({ label: `ColEdit-${tag}` });
     await page.getByLabel("Ciclo lectivo *").selectOption({ label: `Ciclo ${anio}` });
-    await page.getByLabel("Año escolar *").fill("2do");
+    await page.getByLabel("Año escolar *").selectOption("2°");
     await page.getByLabel("División *").fill("2da");
     await page.getByLabel("Materia *").fill("Geografía");
     await page.getByRole("button", { name: "Crear curso" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
 
     const card = page.locator("article", { hasText: `ColEdit-${tag}` });
-    await expect(card).toContainText("2do 2da — Geografía");
+    await expect(card).toContainText("2° 2da — Geografía");
     await expect(card).toContainText(`ColEdit-${tag} · Ciclo ${anio}`);
     // Sin botones separados de Asistencias / Calificaciones / Informe Final en la card
     await expect(card.getByRole("link", { name: "Asistencias" })).toHaveCount(0);
@@ -119,13 +121,13 @@ test.describe("Vistas minimalistas y CRUD en modal (Colegios, Ciclos, Docentes y
     await expect(card.getByRole("link", { name: "Informe Final" })).toHaveCount(0);
 
     // Editar curso desde modal sin disparar navegación
-    await card.getByLabel("Editar curso 2do 2da — Geografía").click();
+    await card.getByLabel("Editar curso 2° 2da — Geografía").click();
     await expect(page).toHaveURL(/\/cursos$/);
     await expect(page.getByRole("dialog")).toBeVisible();
     await page.getByLabel("Materia *").fill("Geografía Urbana");
     await page.getByRole("button", { name: "Guardar cambios" }).click();
     await expect(page.getByRole("dialog")).toHaveCount(0);
-    await expect(card).toContainText("2do 2da — Geografía Urbana");
+    await expect(card).toContainText("2° 2da — Geografía Urbana");
 
     // Clic en la card del curso entra directo a /cursos/[id]/ausencias con las pestañas
     await card.getByRole("link").click();
@@ -145,8 +147,8 @@ test.describe("Vistas minimalistas y CRUD en modal (Colegios, Ciclos, Docentes y
     // Borrar el curso
     await page.goto("/cursos");
     const cardToDel = page.locator("article", { hasText: `ColEdit-${tag}` });
-    await cardToDel.getByLabel("Eliminar curso 2do 2da — Geografía Urbana").click();
-    await cardToDel.getByLabel("Confirmar eliminar curso 2do 2da — Geografía Urbana").click();
+    await cardToDel.getByLabel("Eliminar curso 2° 2da — Geografía Urbana").click();
+    await cardToDel.getByLabel("Confirmar eliminar curso 2° 2da — Geografía Urbana").click();
     await expect(page.locator("article", { hasText: `ColEdit-${tag}` })).toHaveCount(0);
 
     // Ahora sí se pueden borrar el colegio y el ciclo lectivo sin cursos

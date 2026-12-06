@@ -37,15 +37,20 @@ function validatePasswordFormat(password: string) {
 
 export async function registerAccount(input: {
   nombre: string;
+  apellido: string;
   login: string;
   password: string;
   nombreColegio: string;
 }) {
   const nombre = input.nombre.trim();
+  const apellido = input.apellido.trim();
   const nombreColegio = input.nombreColegio.trim();
 
   if (!nombre) {
     throw new AccountValidationError("El nombre es obligatorio.");
+  }
+  if (!apellido) {
+    throw new AccountValidationError("El apellido es obligatorio.");
   }
   if (!nombreColegio) {
     throw new AccountValidationError("El nombre del colegio es obligatorio.");
@@ -66,7 +71,7 @@ export async function registerAccount(input: {
     return await prisma.$transaction(async (tx) => {
       const usuario = await tx.usuario.create({
         data: {
-          nombre,
+          nombre: `${nombre} ${apellido}`,
           login,
           passwordHash,
         },
@@ -96,7 +101,15 @@ export async function registerAccount(input: {
         },
       });
 
-      return { usuario, institucion, cicloLectivo };
+      const docente = await tx.docente.create({
+        data: {
+          usuarioId: usuario.id,
+          nombre,
+          apellido,
+        },
+      });
+
+      return { usuario, institucion, cicloLectivo, docente };
     });
   } catch (err) {
     if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002") {

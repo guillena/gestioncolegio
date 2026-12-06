@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  ANIOS_ESCOLARES,
   MATERIAS_SECUNDARIA_ARGENTINA,
   filtrarMateriasSecundaria,
+  normalizarAnioEscolar,
 } from "../materias-secundaria";
 
 describe("materias-secundaria (catálogo argentino y filtrado sin tildes)", () => {
@@ -28,5 +30,23 @@ describe("materias-secundaria (catálogo argentino y filtrado sin tildes)", () =
 
   it("devuelve arreglo vacío cuando se escribe una materia personalizada fuera del catálogo", () => {
     expect(filtrarMateriasSecundaria("Sistemas Tecnológicos III")).toEqual([]);
+  });
+
+  it("define los años escolares de 1° a 7° y normaliza formatos equivalentes", () => {
+    expect([...ANIOS_ESCOLARES]).toEqual([
+      "1°",
+      "2°",
+      "3°",
+      "4°",
+      "5°",
+      "6°",
+      "7°",
+    ]);
+    expect(normalizarAnioEscolar("")).toBe("1°");
+    expect(normalizarAnioEscolar("2do")).toBe("2°");
+    expect(normalizarAnioEscolar("3ro")).toBe("3°");
+    expect(normalizarAnioEscolar("7mo")).toBe("7°");
+    expect(normalizarAnioEscolar("5º")).toBe("5°");
+    expect(normalizarAnioEscolar("4°")).toBe("4°");
   });
 });

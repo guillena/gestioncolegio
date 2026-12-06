@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { CalendarOff, Plus, RotateCcw, UserPlus } from "lucide-react";
+import { CalendarOff, FileSpreadsheet, Plus, RotateCcw, UserPlus } from "lucide-react";
 import {
   crearAlumnoAction,
   eliminarDiaSinClaseAction,
@@ -10,6 +10,7 @@ import {
   guardarDiaSinClaseAction,
 } from "@/app/actions";
 import { CrudModal } from "@/components/CrudModal";
+import { ImportarAlumnosModal } from "@/components/ImportarAlumnosModal";
 import { formatFechaArgentina, formatFechaCorta } from "@/lib/domain/ciclo-lectivo";
 import {
   MOTIVOS_SIN_CLASE,
@@ -69,6 +70,7 @@ export function AusenciasClient({
   const [isPending, startTransition] = useTransition();
   const [cuatrimestre, setCuatrimestre] = useState<1 | 2>(1);
   const [showAddAlumno, setShowAddAlumno] = useState(false);
+  const [importModalOpen, setImportModalOpen] = useState(false);
   const [apellido, setApellido] = useState("");
   const [nombre, setNombre] = useState("");
   const [documento, setDocumento] = useState("");
@@ -236,6 +238,14 @@ export function AusenciasClient({
               Días sin clase
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => setImportModalOpen(true)}
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-medium text-[#475569] hover:border-brand-primary hover:text-brand-primary transition-colors"
+          >
+            <FileSpreadsheet className="h-4 w-4" />
+            Importar alumnos
+          </button>
           <button
             type="button"
             onClick={() => setShowAddAlumno((prev) => !prev)}
@@ -674,6 +684,11 @@ export function AusenciasClient({
           </div>
         </form>
       </CrudModal>
+      <ImportarAlumnosModal
+        cursoId={cursoId}
+        open={importModalOpen}
+        onClose={() => setImportModalOpen(false)}
+      />
     </div>
   );
 }

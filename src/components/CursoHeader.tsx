@@ -8,6 +8,7 @@ import {
   Clock,
   FileSpreadsheet,
   FileText,
+  NotebookPen,
 } from "lucide-react";
 import { nombreDiaSemana } from "@/lib/domain/ciclo-lectivo";
 
@@ -32,6 +33,7 @@ export function CursoHeader({ curso }: CursoHeaderProps) {
     { href: `${base}/asistencias`, label: "Asistencias", icon: CalendarCheck2 },
     { href: `${base}/calificaciones`, label: "Calificaciones", icon: ClipboardCheck },
     { href: `${base}/informe-final`, label: "Informe Final", icon: FileText },
+    { href: `${base}/notas`, label: "Notas", icon: NotebookPen },
   ];
 
   return (

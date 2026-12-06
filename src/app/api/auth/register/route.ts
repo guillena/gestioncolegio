@@ -10,6 +10,7 @@ export async function POST(request: Request) {
   try {
     const body = (await request.json().catch(() => ({}))) as {
       nombre?: string;
+      apellido?: string;
       login?: string;
       password?: string;
       nombreColegio?: string;
@@ -17,6 +18,7 @@ export async function POST(request: Request) {
 
     const result = await registerAccount({
       nombre: typeof body.nombre === "string" ? body.nombre : "",
+      apellido: typeof body.apellido === "string" ? body.apellido : "",
       login: typeof body.login === "string" ? body.login : "",
       password: typeof body.password === "string" ? body.password : "",
       nombreColegio: typeof body.nombreColegio === "string" ? body.nombreColegio : "",

@@ -59,7 +59,6 @@ describe("Servicio institutions-and-cycles (CRUD completo)", () => {
       apellido: "DocEdit",
       nombre: "Actualizado",
       email: `${suffix}@colegio.edu.ar`,
-      legajo: "L-10",
     });
     expect(docEditado.apellido).toBe("DocEdit");
 

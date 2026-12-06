@@ -12,8 +12,10 @@ import {
 import { CrudModal } from "@/components/CrudModal";
 import { DIAS_SEMANA } from "@/lib/domain/ciclo-lectivo";
 import {
+  ANIOS_ESCOLARES,
   MATERIAS_SECUNDARIA_ARGENTINA,
   filtrarMateriasSecundaria,
+  normalizarAnioEscolar,
 } from "@/lib/domain/materias-secundaria";
 
 interface HorarioForm {
@@ -65,7 +67,7 @@ export function CursosClient({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [institucionId, setInstitucionId] = useState(instituciones[0]?.id ?? "");
   const [cicloLectivoId, setCicloLectivoId] = useState(ciclos[0]?.id ?? "");
-  const [anioEscolar, setAnioEscolar] = useState("");
+  const [anioEscolar, setAnioEscolar] = useState("1°");
   const [division, setDivision] = useState("");
   const [materia, setMateria] = useState("");
   const [materiasOpen, setMateriasOpen] = useState(false);
@@ -105,12 +107,12 @@ export function CursosClient({
     setEditingId(null);
     setInstitucionId(instituciones[0]?.id ?? "");
     setCicloLectivoId(ciclos[0]?.id ?? "");
-    setAnioEscolar("");
+    setAnioEscolar("1°");
     setDivision("");
     setMateria("");
     setMateriasOpen(false);
     setMostrarTodasMaterias(false);
-    setDocenteId("");
+    setDocenteId(docentes.length === 1 ? docentes[0].id : "");
     setHorarios([{ diaSemana: 2, horaInicio: "15:15", horaFin: "17:15" }]);
     setFormError(null);
     setConfirmDeleteId(null);
@@ -121,7 +123,7 @@ export function CursosClient({
     setEditingId(curso.id);
     setInstitucionId(curso.institucion.id);
     setCicloLectivoId(curso.cicloLectivo.id);
-    setAnioEscolar(curso.anioEscolar);
+    setAnioEscolar(normalizarAnioEscolar(curso.anioEscolar));
     setDivision(curso.division);
     setMateria(curso.materia);
     setMateriasOpen(false);
@@ -426,14 +428,23 @@ export function CursosClient({
                 <label htmlFor="curso-anio" className="block text-sm font-medium text-[#0F172A]">
                   Año escolar *
                 </label>
-                <input
+                <select
                   id="curso-anio"
                   required
                   value={anioEscolar}
                   onChange={(e) => setAnioEscolar(e.target.value)}
-                  placeholder="Ej. 2do"
-                  className="mt-1 w-full rounded-lg border border-[#E2E8F0] px-3 py-2 text-sm focus:border-brand-primary focus:outline-none"
-                />
+                  className="mt-1 w-full rounded-lg border border-[#E2E8F0] bg-white px-3 py-2 text-sm tabular-nums focus:border-brand-primary focus:outline-none"
+                >
+                  {!(ANIOS_ESCOLARES as readonly string[]).includes(anioEscolar) &&
+                    anioEscolar && (
+                      <option value={anioEscolar}>{anioEscolar}</option>
+                    )}
+                  {ANIOS_ESCOLARES.map((anio) => (
+                    <option key={anio} value={anio}>
+                      {anio}
+                    </option>
+                  ))}
+                </select>
               </div>
               <div>
                 <label htmlFor="curso-division" className="block text-sm font-medium text-[#0F172A]">

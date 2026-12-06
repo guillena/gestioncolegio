@@ -36,22 +36,28 @@ describe("accounts service (registro atómico, auth BD, perfil y unicidad por us
     const colegioNombre = `Colegio Compartido ${tag}`;
 
     const regA = await registerAccount({
-      nombre: "Ana Directora",
+      nombre: "Ana",
+      apellido: "Directora",
       login: `Ana_${tag}`,
       password: "Password123",
       nombreColegio: colegioNombre,
     });
     createdUserIds.push(regA.usuario.id);
 
+    expect(regA.usuario.nombre).toBe("Ana Directora");
     expect(regA.usuario.login).toBe(`ana_${tag}`);
     expect(regA.institucion.nombre).toBe(colegioNombre);
     expect(regA.institucion.usuarioId).toBe(regA.usuario.id);
     expect(regA.cicloLectivo.anio).toBe(new Date().getFullYear());
     expect(regA.cicloLectivo.usuarioId).toBe(regA.usuario.id);
+    expect(regA.docente.nombre).toBe("Ana");
+    expect(regA.docente.apellido).toBe("Directora");
+    expect(regA.docente.usuarioId).toBe(regA.usuario.id);
 
     // Otro usuario puede tener exactamente el mismo nombre de colegio y mismo año de ciclo lectivo
     const regB = await registerAccount({
-      nombre: "Bruno Director",
+      nombre: "Bruno",
+      apellido: "Director",
       login: `bruno_${tag}`,
       password: "Password456",
       nombreColegio: colegioNombre,
@@ -65,6 +71,7 @@ describe("accounts service (registro atómico, auth BD, perfil y unicidad por us
     await expect(
       registerAccount({
         nombre: "Duplicado",
+        apellido: "Test",
         login: `ANA_${tag}`,
         password: "Password123",
         nombreColegio: "Otro Colegio",
@@ -116,13 +123,15 @@ describe("accounts service (registro atómico, auth BD, perfil y unicidad por us
   it("aísla completamente los recursos entre dos cuentas distintas", async () => {
     const tag = `iso_${Date.now()}_${Math.floor(Math.random() * 10000)}`;
     const regA = await registerAccount({
-      nombre: "Usuario A",
+      nombre: "Usuario",
+      apellido: "A",
       login: `usr_a_${tag}`,
       password: "Password123",
       nombreColegio: `Colegio A ${tag}`,
     });
     const regB = await registerAccount({
-      nombre: "Usuario B",
+      nombre: "Usuario",
+      apellido: "B",
       login: `usr_b_${tag}`,
       password: "Password123",
       nombreColegio: `Colegio B ${tag}`,

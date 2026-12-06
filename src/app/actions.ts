@@ -43,6 +43,7 @@ import {
   actualizarCursoInformeMeta,
   guardarInformeFinalAlumno,
 } from "@/lib/services/final-report";
+import { guardarNotasCurso } from "@/lib/services/course-notes";
 import {
   actualizarContenido,
   agregarSiguienteUnidadCurso,
@@ -206,7 +207,6 @@ export async function crearDocenteAction(input: {
   apellido: string;
   nombre: string;
   email?: string;
-  legajo?: string;
 }): Promise<ActionResult> {
   try {
     const session = await requireSession();
@@ -225,7 +225,6 @@ export async function actualizarDocenteAction(
     apellido: string;
     nombre: string;
     email?: string;
-    legajo?: string;
   }
 ): Promise<ActionResult> {
   try {
@@ -622,5 +621,28 @@ export async function guardarInformeFinalAlumnoAction(
     return { ok: true, data };
   } catch (err) {
     return handleError(err);
+  }
+}
+
+export async function guardarNotasCursoAction(
+  cursoId: string,
+  html: string
+): Promise<ActionResult<{ notas: string; notasUpdatedAtIso: string | null }>> {
+  try {
+    const session = await requireSession();
+    const data = await guardarNotasCurso(session.uid, cursoId, html);
+    revalidatePath(`/cursos/${cursoId}/notas`);
+    return {
+      ok: true,
+      data: {
+        notas: data.notas,
+        notasUpdatedAtIso: data.notasUpdatedAtIso,
+      },
+    };
+  } catch (err) {
+    return handleError(err) as ActionResult<{
+      notas: string;
+      notasUpdatedAtIso: string | null;
+    }>;
   }
 }

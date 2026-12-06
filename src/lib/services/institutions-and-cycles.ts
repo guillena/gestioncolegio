@@ -193,7 +193,6 @@ export async function actualizarDocente(usuarioId: string, id: string, input: un
         apellido: data.apellido,
         nombre: data.nombre,
         email: data.email ?? null,
-        legajo: data.legajo ?? null,
       },
     });
   } catch (err) {
