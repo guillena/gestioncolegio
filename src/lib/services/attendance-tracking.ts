@@ -15,6 +15,7 @@ import {
   assertAlumnoOwnership,
   assertCursoOwnership,
 } from "@/lib/services/ownership";
+import { eliminarAlumnoArchivado } from "@/lib/services/students";
 
 export async function crearAlumno(usuarioId: string, input: unknown) {
   const data = alumnoSchema.parse(input);
@@ -44,8 +45,7 @@ export async function actualizarAlumno(
 }
 
 export async function eliminarAlumno(usuarioId: string, id: string) {
-  await assertAlumnoOwnership(id, usuarioId);
-  return prisma.alumno.delete({ where: { id } });
+  return eliminarAlumnoArchivado(usuarioId, id);
 }
 
 export async function registrarAusencia(usuarioId: string, input: unknown) {
@@ -171,7 +171,10 @@ export async function obtenerGrillaAusencias(
     include: {
       cicloLectivo: true,
       horarios: true,
-      alumnos: { orderBy: [{ apellido: "asc" }, { nombre: "asc" }] },
+      alumnos: {
+        where: { archivadoAt: null },
+        orderBy: [{ apellido: "asc" }, { nombre: "asc" }],
+      },
       ausencias: true,
       diasSinClase: true,
     },

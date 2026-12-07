@@ -52,10 +52,12 @@ test.describe("Grilla de Contenidos y Calificaciones con redondeo escolar", () =
     await page.getByRole("button", { name: "Guardar tipo" }).click();
 
     // Crear nuevo NAP inline
+    const napCode = `NAP-${Date.now().toString().slice(-6)}-${test.info().project.name[0]}`;
     await page.getByRole("button", { name: "+ Nuevo NAP" }).click();
-    await page.getByLabel("Código del nuevo NAP").fill(`NAP-${tag.slice(-4)}`);
+    await page.getByLabel("Código del nuevo NAP").fill(napCode);
     await page.getByLabel("Descripción del nuevo NAP").fill("Lectura cartográfica crítica");
     await page.getByRole("button", { name: "Guardar NAP" }).click();
+    await expect(page.getByLabel("NAP *")).toContainText(napCode);
 
     await page.getByRole("button", { name: "Guardar contenido en la grilla" }).click();
 
@@ -74,6 +76,18 @@ test.describe("Grilla de Contenidos y Calificaciones con redondeo escolar", () =
     await expect(inputNota).toHaveValue("8.50", { timeout: 10000 });
 
     // 3. Editar el contenido existente cambiando nombre y tipo a "TP Grupal"
+    // En desktop la columna muestra únicamente el nombre; al pararse encima se despliega la tarjeta con detalles y acciones
+    if (test.info().project.name !== "mobile") {
+      const colHeader = page.locator("th", { hasText: `Mapas ${tag}` }).first();
+      await expect(colHeader).not.toContainText(`Debate-${tag}`);
+      await colHeader.hover();
+      const hoverCard = page.getByTestId("contenido-hover-card");
+      await expect(hoverCard).toBeVisible();
+      await expect(hoverCard).toContainText("13/10/2026");
+      await expect(hoverCard).toContainText(`Debate-${tag}`);
+      await expect(hoverCard).toContainText(napCode);
+      await expect(hoverCard).toContainText("Lectura cartográfica crítica");
+    }
     await page
       .locator(`button[aria-label="Editar contenido Mapas ${tag}"] >> visible=true`)
       .first()
@@ -103,7 +117,18 @@ test.describe("Grilla de Contenidos y Calificaciones con redondeo escolar", () =
     await expect(
       page.locator(`text=Mapas Editado ${tag} >> visible=true`).first()
     ).toBeVisible({ timeout: 15000 });
-    await expect(page.locator("text=TP Grupal >> visible=true").first()).toBeVisible();
+    if (test.info().project.name !== "mobile") {
+      const colHeaderEditado = page
+        .locator("th", { hasText: `Mapas Editado ${tag}` })
+        .first();
+      await expect(colHeaderEditado).not.toContainText("TP Grupal");
+      await colHeaderEditado.hover();
+      await expect(page.getByTestId("contenido-hover-card")).toContainText(
+        "TP Grupal"
+      );
+    } else {
+      await expect(page.locator("text=TP Grupal >> visible=true").first()).toBeVisible();
+    }
 
     // Confirmar que la nota cargada (8.50) se conservó intacta tras editar el contenido
     const inputNotaTrasEdicion =
@@ -113,6 +138,12 @@ test.describe("Grilla de Contenidos y Calificaciones con redondeo escolar", () =
     await expect(inputNotaTrasEdicion).toHaveValue("8.50");
 
     // 4. Limpieza del contenido de prueba
+    if (test.info().project.name !== "mobile") {
+      await page
+        .locator("th", { hasText: `Mapas Editado ${tag}` })
+        .first()
+        .hover();
+    }
     await page
       .locator(
         `button[aria-label="Eliminar contenido Mapas Editado ${tag}"] >> visible=true`
@@ -232,6 +263,9 @@ test.describe("Grilla de Contenidos y Calificaciones con redondeo escolar", () =
     ).toBe("rgb(10, 88, 168)");
 
     // Limpieza del contenido temporal
+    if (!isMobile) {
+      await page.locator("th", { hasText: nombreCont }).first().hover();
+    }
     await page
       .locator(`button[aria-label="Eliminar contenido ${nombreCont}"] >> visible=true`)
       .first()

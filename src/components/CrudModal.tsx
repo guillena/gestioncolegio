@@ -7,7 +7,7 @@ interface CrudModalProps {
   open: boolean;
   title: string;
   onClose: () => void;
-  maxWidth?: "md" | "lg" | "2xl";
+  maxWidth?: "md" | "lg" | "2xl" | "4xl";
   children: React.ReactNode;
 }
 
@@ -15,6 +15,7 @@ const MAX_WIDTH_CLASS: Record<NonNullable<CrudModalProps["maxWidth"]>, string> =
   md: "max-w-md",
   lg: "max-w-lg",
   "2xl": "max-w-2xl",
+  "4xl": "max-w-4xl",
 };
 
 export function CrudModal({

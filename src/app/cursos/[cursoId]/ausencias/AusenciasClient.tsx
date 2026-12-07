@@ -2,7 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { CalendarOff, FileSpreadsheet, Plus, RotateCcw, UserPlus } from "lucide-react";
+import {
+  CalendarOff,
+  Download,
+  FileSpreadsheet,
+  Plus,
+  RotateCcw,
+  UserPlus,
+} from "lucide-react";
 import {
   crearAlumnoAction,
   eliminarDiaSinClaseAction,
@@ -11,6 +18,7 @@ import {
 } from "@/app/actions";
 import { CrudModal } from "@/components/CrudModal";
 import { ImportarAlumnosModal } from "@/components/ImportarAlumnosModal";
+import { StickyScrollTable } from "@/components/StickyScrollTable";
 import { formatFechaArgentina, formatFechaCorta } from "@/lib/domain/ciclo-lectivo";
 import {
   MOTIVOS_SIN_CLASE,
@@ -254,6 +262,15 @@ export function AusenciasClient({
             <UserPlus className="h-4 w-4" />
             Agregar alumno
           </button>
+          <a
+            href={`/api/cursos/${cursoId}/asistencias/pdf`}
+            download
+            data-testid="btn-descargar-asistencias-pdf"
+            className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-primary px-3.5 py-2 text-sm font-medium text-white hover:bg-brand-primary-hover transition-colors"
+          >
+            <Download className="h-4 w-4" />
+            Descargar PDF
+          </a>
         </div>
       </div>
 
@@ -381,29 +398,28 @@ export function AusenciasClient({
       ) : (
         <>
           {/* Grilla Desktop / Tablet */}
-          <div className="hidden md:block rounded-xl border border-[#E2E8F0] bg-white overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-sm">
-                <thead>
-                  <tr className="border-b border-[#E2E8F0] bg-brand-bg text-xs text-[#475569]">
-                    <th className="sticky left-0 z-10 bg-brand-bg px-4 py-3 font-semibold text-[#0F172A] min-w-[190px] border-r border-[#E2E8F0]">
-                      Alumno
-                    </th>
-                    {grilla.fechas.map((f) => {
-                      const sinClase = grilla.diasSinClase[f];
-                      const meta = sinClase ? MOTIVO_SIN_CLASE_META[sinClase.motivo] : null;
-                      const tooltip = sinClase
-                        ? `${formatFechaArgentina(f)} — Sin clase: ${meta!.label}${
-                            sinClase.observacion ? ` (${sinClase.observacion})` : ""
-                          }. Clic para editar o restaurar.`
-                        : `${formatFechaArgentina(f)} — Clic para marcar día sin clase`;
-                      return (
-                        <th
-                          key={f}
-                          className={`p-1 text-center font-medium tabular-nums min-w-[60px] border-r border-[#E2E8F0] ${
-                            sinClase ? "bg-slate-200/80 text-[#475569]" : ""
-                          }`}
-                        >
+          <StickyScrollTable>
+            <table className="w-full border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-b border-[#E2E8F0] bg-brand-bg text-xs text-[#475569]">
+                  <th className="sticky left-0 z-10 bg-brand-bg px-4 py-3 font-semibold text-[#0F172A] min-w-[190px] border-r border-[#E2E8F0]">
+                    Alumno
+                  </th>
+                  {grilla.fechas.map((f) => {
+                    const sinClase = grilla.diasSinClase[f];
+                    const meta = sinClase ? MOTIVO_SIN_CLASE_META[sinClase.motivo] : null;
+                    const tooltip = sinClase
+                      ? `${formatFechaArgentina(f)} — Sin clase: ${meta!.label}${
+                          sinClase.observacion ? ` (${sinClase.observacion})` : ""
+                        }. Clic para editar o restaurar.`
+                      : `${formatFechaArgentina(f)} — Clic para marcar día sin clase`;
+                    return (
+                      <th
+                        key={f}
+                        className={`p-1 text-center font-medium tabular-nums min-w-[60px] border-r border-[#E2E8F0] ${
+                          sinClase ? "bg-slate-200/80 text-[#475569]" : ""
+                        }`}
+                      >
                           <button
                             type="button"
                             onClick={() => openSinClaseModal(f)}
@@ -494,8 +510,7 @@ export function AusenciasClient({
                   })}
                 </tbody>
               </table>
-            </div>
-          </div>
+          </StickyScrollTable>
 
           {/* Vista Mobile (< 768px) */}
           <div className="space-y-3 md:hidden">

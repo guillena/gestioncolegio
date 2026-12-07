@@ -7,6 +7,7 @@ import {
   actualizarCursoInformeMetaAction,
   guardarInformeFinalAlumnoAction,
 } from "@/app/actions";
+import { StickyScrollTable } from "@/components/StickyScrollTable";
 import { formatearNotaInforme } from "@/lib/domain/informe-final";
 import type { InformeFinalCurso } from "@/lib/services/final-report";
 
@@ -216,59 +217,60 @@ export function InformeFinalClient({
         </div>
       ) : (
         <>
-          <div className="hidden md:block rounded-xl border border-[#E2E8F0] bg-white overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-xs">
-                <thead>
-                  <tr className="border-b border-[#E2E8F0] bg-brand-bg text-[11px] font-semibold text-[#0F172A]">
-                    <th className="px-2.5 py-2.5 border-r border-[#E2E8F0] whitespace-nowrap">
-                      DNI
-                    </th>
-                    <th className="sticky left-0 z-10 bg-brand-bg px-3 py-2.5 border-r border-[#E2E8F0] min-w-[175px]">
-                      ESTUDIANTES
-                    </th>
-                    <th className="px-2 py-2 text-center border-r border-[#E2E8F0]">
-                      1° INF. INTERM
-                    </th>
-                    <th className="px-2 py-2 text-center border-r border-[#E2E8F0]">
-                      1° CUATRIM
-                    </th>
-                    <th className="px-2 py-2 text-center border-r border-[#E2E8F0]">
-                      2° INF. INTERM
-                    </th>
-                    <th className="px-2 py-2 text-center border-r border-[#E2E8F0]">
-                      2° CUATRIM
-                    </th>
-                    <th className="px-2 py-2 text-center border-r border-[#E2E8F0]">
-                      INTEN 1° CUATRIM
-                    </th>
-                    <th className="px-2 py-2 text-center border-r border-[#E2E8F0]">
-                      CALIF. FINAL
-                    </th>
-                    <th className="px-2 py-2 text-center border-r border-[#E2E8F0]">
-                      DICIEMBRE
-                    </th>
-                    <th className="px-2 py-2 text-center border-r border-[#E2E8F0]">
-                      FEBRERO
-                    </th>
-                    <th className="px-2 py-2 text-center border-r border-[#E2E8F0]">
-                      TRAYECTORIA
-                    </th>
-                    <th className="px-2 py-2 text-center border-r border-[#E2E8F0]">
-                      CALIF. DEF.
-                    </th>
-                    <th className="px-2 py-2 text-center border-r border-[#E2E8F0]">
-                      INAS 1 CUAT
-                    </th>
-                    <th className="px-2 py-2 text-center border-r border-[#E2E8F0]">
-                      INAS 2 CUAT
-                    </th>
-                    <th className="px-2 py-2 text-center border-r border-[#E2E8F0]">
-                      % ASIST
-                    </th>
-                    <th className="px-2.5 py-2 min-w-[140px]">OBSERVACIONES</th>
-                  </tr>
-                </thead>
+          <StickyScrollTable>
+            <table className="w-full min-w-[1600px] border-collapse text-left text-xs">
+              <thead>
+                <tr className="border-b border-[#E2E8F0] bg-brand-bg text-[11px] font-semibold text-[#0F172A]">
+                  <th className="px-2.5 py-2.5 border-r border-[#E2E8F0] whitespace-nowrap min-w-[90px]">
+                    DNI
+                  </th>
+                  <th className="sticky left-0 z-10 bg-brand-bg px-3 py-2.5 border-r border-[#E2E8F0] whitespace-nowrap min-w-[200px]">
+                    ESTUDIANTES
+                  </th>
+                  <th className="px-2.5 py-2 text-center border-r border-[#E2E8F0] whitespace-nowrap min-w-[92px]">
+                    1° INF. INTERM
+                  </th>
+                  <th className="px-2.5 py-2 text-center border-r border-[#E2E8F0] whitespace-nowrap min-w-[86px]">
+                    1° CUATRIM
+                  </th>
+                  <th className="px-2.5 py-2 text-center border-r border-[#E2E8F0] whitespace-nowrap min-w-[92px]">
+                    2° INF. INTERM
+                  </th>
+                  <th className="px-2.5 py-2 text-center border-r border-[#E2E8F0] whitespace-nowrap min-w-[86px]">
+                    2° CUATRIM
+                  </th>
+                  <th className="px-2.5 py-2 text-center border-r border-[#E2E8F0] whitespace-nowrap min-w-[110px]">
+                    INTEN 1° CUATRIM
+                  </th>
+                  <th className="px-2.5 py-2 text-center border-r border-[#E2E8F0] whitespace-nowrap min-w-[92px]">
+                    CALIF. FINAL
+                  </th>
+                  <th className="px-2.5 py-2 text-center border-r border-[#E2E8F0] whitespace-nowrap min-w-[88px]">
+                    DICIEMBRE
+                  </th>
+                  <th className="px-2.5 py-2 text-center border-r border-[#E2E8F0] whitespace-nowrap min-w-[86px]">
+                    FEBRERO
+                  </th>
+                  <th className="px-2.5 py-2 text-center border-r border-[#E2E8F0] whitespace-nowrap min-w-[125px]">
+                    TRAYECTORIA
+                  </th>
+                  <th className="px-2.5 py-2 text-center border-r border-[#E2E8F0] whitespace-nowrap min-w-[88px]">
+                    CALIF. DEF.
+                  </th>
+                  <th className="px-2.5 py-2 text-center border-r border-[#E2E8F0] whitespace-nowrap min-w-[84px]">
+                    INAS 1 CUAT
+                  </th>
+                  <th className="px-2.5 py-2 text-center border-r border-[#E2E8F0] whitespace-nowrap min-w-[84px]">
+                    INAS 2 CUAT
+                  </th>
+                  <th className="px-2.5 py-2 text-center border-r border-[#E2E8F0] whitespace-nowrap min-w-[76px]">
+                    % ASIST
+                  </th>
+                  <th className="px-2.5 py-2 whitespace-nowrap min-w-[220px]">
+                    OBSERVACIONES
+                  </th>
+                </tr>
+              </thead>
                 <tbody className="divide-y divide-[#E2E8F0]">
                   {filas.map((f) => {
                     const d = drafts[f.alumnoId] ?? {
@@ -454,8 +456,7 @@ export function InformeFinalClient({
                   })}
                 </tbody>
               </table>
-            </div>
-          </div>
+          </StickyScrollTable>
 
           {/* Vista Mobile (< 768px) */}
           <div className="space-y-3 md:hidden">

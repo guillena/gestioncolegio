@@ -2,13 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
 import {
   CalendarCheck2,
   ClipboardCheck,
   Clock,
   FileSpreadsheet,
   FileText,
+  Loader2,
   NotebookPen,
+  Users,
 } from "lucide-react";
 import { nombreDiaSemana } from "@/lib/domain/ciclo-lectivo";
 
@@ -28,12 +31,24 @@ interface CursoHeaderProps {
 export function CursoHeader({ curso }: CursoHeaderProps) {
   const pathname = usePathname();
   const base = `/cursos/${curso.id}`;
+  const [pendingTabHref, setPendingTabHref] = useState<string | null>(null);
+
+  useEffect(() => {
+    setPendingTabHref(null);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!pendingTabHref) return;
+    const timer = window.setTimeout(() => setPendingTabHref(null), 10000);
+    return () => window.clearTimeout(timer);
+  }, [pendingTabHref]);
 
   const tabs = [
     { href: `${base}/asistencias`, label: "Asistencias", icon: CalendarCheck2 },
     { href: `${base}/calificaciones`, label: "Calificaciones", icon: ClipboardCheck },
     { href: `${base}/informe-final`, label: "Informe Final", icon: FileText },
     { href: `${base}/notas`, label: "Notas", icon: NotebookPen },
+    { href: `${base}/alumnos`, label: "Alumnos", icon: Users },
   ];
 
   return (
@@ -98,18 +113,28 @@ export function CursoHeader({ curso }: CursoHeaderProps) {
       >
         {tabs.map((tab) => {
           const Icon = tab.icon;
-          const active = pathname.startsWith(tab.href);
+          const isPending = pendingTabHref === tab.href;
+          const active = isPending || (!pendingTabHref && pathname.startsWith(tab.href));
           return (
             <Link
               key={tab.href}
               href={tab.href}
+              onClick={() => {
+                if (!pathname.startsWith(tab.href)) {
+                  setPendingTabHref(tab.href);
+                }
+              }}
               className={`inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors ${
                 active
                   ? "bg-brand-primary text-white"
                   : "bg-brand-bg text-[#475569] hover:bg-slate-200/70 hover:text-[#0F172A]"
               }`}
             >
-              <Icon className="h-4 w-4" />
+              {isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Icon className="h-4 w-4" />
+              )}
               <span>{tab.label}</span>
             </Link>
           );

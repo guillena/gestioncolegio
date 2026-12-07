@@ -47,6 +47,7 @@ export async function obtenerInformeFinalCurso(
       docente: true,
       horarios: true,
       alumnos: {
+        where: { archivadoAt: null },
         orderBy: [{ apellido: "asc" }, { nombre: "asc" }],
         include: {
           informeFinal: true,

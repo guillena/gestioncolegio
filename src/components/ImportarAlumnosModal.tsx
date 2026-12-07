@@ -317,7 +317,9 @@ export function ImportarAlumnosModal({
                         {row.error ? (
                           <span className="text-brand-alert-text">{row.error}</span>
                         ) : row.duplicado ? (
-                          <span className="text-[#92400E]">Ya existe</span>
+                          <span className="text-[#92400E]">
+                            {row.duplicadoArchivado ? "Ya existe (archivado)" : "Ya existe"}
+                          </span>
                         ) : (
                           <span className="text-brand-support-text">Listo</span>
                         )}
@@ -364,7 +366,7 @@ export function ImportarAlumnosModal({
                         </span>
                       ) : row.duplicado ? (
                         <span className="rounded-full bg-[#FEF3C7] px-2 py-0.5 text-[#92400E]">
-                          Ya existe
+                          {row.duplicadoArchivado ? "Ya existe (archivado)" : "Ya existe"}
                         </span>
                       ) : (
                         <span className="rounded-full bg-brand-support-soft px-2 py-0.5 text-brand-support-text">

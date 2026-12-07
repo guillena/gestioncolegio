@@ -1,8 +1,18 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-import { FileSpreadsheet, Pencil, Plus, Save, Trash2, UserPlus, X } from "lucide-react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
+import {
+  FileSpreadsheet,
+  FolderTree,
+  Pencil,
+  Plus,
+  Save,
+  Trash2,
+  UserPlus,
+  X,
+} from "lucide-react";
 import {
   actualizarContenidoAction,
   agregarUnidadCursoAction,
@@ -13,14 +23,17 @@ import {
   eliminarContenidoAction,
   guardarCalificacionAction,
 } from "@/app/actions";
+import { EstructuraContenidosModal } from "@/components/EstructuraContenidosModal";
 import { ImportarAlumnosModal } from "@/components/ImportarAlumnosModal";
 import { StatusBadge } from "@/components/StatusBadge";
+import { StickyScrollTable } from "@/components/StickyScrollTable";
 import {
   obtenerRangoColorCalificacion,
   type RangoColorCalificacion,
 } from "@/lib/domain/calificaciones";
 import {
   deducirCuatrimestre,
+  formatFechaArgentina,
   formatFechaCorta,
   type RangoCicloLectivo,
 } from "@/lib/domain/ciclo-lectivo";
@@ -101,6 +114,7 @@ export function CalificacionesClient({
   const [showAddContenido, setShowAddContenido] = useState(false);
   const [showAddAlumno, setShowAddAlumno] = useState(false);
   const [importModalOpen, setImportModalOpen] = useState(false);
+  const [estructuraModalOpen, setEstructuraModalOpen] = useState(false);
   const [alApellido, setAlApellido] = useState("");
   const [alNombre, setAlNombre] = useState("");
   const [alDocumento, setAlDocumento] = useState("");
@@ -128,12 +142,85 @@ export function CalificacionesClient({
   const [notaDraft, setNotaDraft] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
 
+  // Tarjeta flotante al pararse sobre el encabezado de una columna de contenido
+  const [hoveredCol, setHoveredCol] = useState<{
+    id: string;
+    top: number;
+    left: number;
+  } | null>(null);
+  const hoveredAnchorRef = useRef<{ id: string; el: HTMLElement } | null>(null);
+  const closeHoverTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const cancelCloseHover = () => {
+    if (closeHoverTimerRef.current) {
+      clearTimeout(closeHoverTimerRef.current);
+      closeHoverTimerRef.current = null;
+    }
+  };
+
+  const scheduleCloseHover = () => {
+    cancelCloseHover();
+    closeHoverTimerRef.current = setTimeout(() => {
+      hoveredAnchorRef.current = null;
+      setHoveredCol(null);
+    }, 180);
+  };
+
+  const computeCardPosition = (el: HTMLElement) => {
+    const rect = el.getBoundingClientRect();
+    const cardWidth = 288;
+    const maxLeft = Math.max(12, window.innerWidth - cardWidth - 12);
+    const left = Math.min(Math.max(12, rect.left), maxLeft);
+    const top = rect.bottom + 6;
+    return { rect, top, left };
+  };
+
+  const openHoverCard = (contenidoId: string, el: HTMLElement) => {
+    cancelCloseHover();
+    hoveredAnchorRef.current = { id: contenidoId, el };
+    const { top, left } = computeCardPosition(el);
+    setHoveredCol({ id: contenidoId, top, left });
+  };
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const anchor = hoveredAnchorRef.current;
+      if (!anchor || !anchor.el.isConnected) {
+        setHoveredCol(null);
+        return;
+      }
+      const { rect, top, left } = computeCardPosition(anchor.el);
+      if (
+        rect.bottom < 0 ||
+        rect.top > window.innerHeight ||
+        rect.right < 0 ||
+        rect.left > window.innerWidth
+      ) {
+        hoveredAnchorRef.current = null;
+        setHoveredCol(null);
+        return;
+      }
+      setHoveredCol({ id: anchor.id, top, left });
+    };
+    window.addEventListener("scroll", handleScroll, { capture: true, passive: true });
+    return () => {
+      window.removeEventListener("scroll", handleScroll, { capture: true });
+      if (closeHoverTimerRef.current) {
+        clearTimeout(closeHoverTimerRef.current);
+      }
+    };
+  }, []);
+
   const cuatrimestreDeducido = fecha
     ? deducirCuatrimestre(fecha, cicloRangos)
     : null;
 
   const contenidosActuales: ContenidoGrilla[] =
     cuatrimestre === 1 ? grilla.contenidosC1 : grilla.contenidosC2;
+
+  const hoveredContenido = hoveredCol
+    ? contenidosActuales.find((c) => c.id === hoveredCol.id) ?? null
+    : null;
 
   const handleAgregarUnidad = () => {
     setError(null);
@@ -366,6 +453,14 @@ export function CalificacionesClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setEstructuraModalOpen(true)}
+            className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-medium text-[#475569] hover:border-brand-primary hover:text-brand-primary transition-colors"
+          >
+            <FolderTree className="h-4 w-4" />
+            Ver estructura
+          </button>
           <button
             type="button"
             onClick={() => setImportModalOpen(true)}
@@ -717,62 +812,28 @@ export function CalificacionesClient({
             </div>
           )}
           {/* Desktop / Tablet */}
-          <div className="hidden md:block rounded-xl border border-[#E2E8F0] bg-white overflow-hidden">
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-sm">
-                <thead>
-                  <tr className="border-b border-[#E2E8F0] bg-brand-bg text-xs text-[#475569]">
-                    <th className="sticky left-0 z-10 bg-brand-bg px-4 py-3 font-semibold text-[#0F172A] min-w-[190px] border-r border-[#E2E8F0]">
-                      Alumno
+          <StickyScrollTable>
+            <table className="w-full border-collapse text-left text-sm">
+              <thead>
+                <tr className="border-b border-[#E2E8F0] bg-brand-bg text-xs text-[#475569]">
+                  <th className="sticky left-0 z-10 bg-brand-bg px-4 py-3 font-semibold text-[#0F172A] min-w-[210px] border-r border-[#E2E8F0]">
+                    Alumno
+                  </th>
+                  {contenidosActuales.map((c) => (
+                    <th
+                      key={c.id}
+                      tabIndex={0}
+                      data-testid={`contenido-col-header-${c.id}`}
+                      onMouseEnter={(e) => openHoverCard(c.id, e.currentTarget)}
+                      onMouseLeave={scheduleCloseHover}
+                      onFocus={(e) => openHoverCard(c.id, e.currentTarget)}
+                      onBlur={scheduleCloseHover}
+                      className="px-3 py-3 text-center font-semibold text-[#0F172A] min-w-[130px] max-w-[200px] border-r border-[#E2E8F0] align-middle cursor-default hover:bg-brand-primary-soft/60 focus:bg-brand-primary-soft/60 focus:outline-none transition-colors"
+                    >
+                      <span className="block truncate leading-snug">{c.nombre}</span>
                     </th>
-                    {contenidosActuales.map((c) => (
-                      <th
-                        key={c.id}
-                        className="px-3 py-2.5 text-center font-medium min-w-[155px] border-r border-[#E2E8F0] align-top"
-                      >
-                        <div className="flex items-start justify-between gap-1">
-                          <span className="font-semibold text-[#0F172A] text-left leading-snug">
-                            {c.nombre}
-                          </span>
-                          <div className="flex items-center gap-1 shrink-0">
-                            <button
-                              type="button"
-                              onClick={() => openEditContenido(c)}
-                              aria-label={`Editar contenido ${c.nombre}`}
-                              className="text-slate-400 hover:text-brand-primary"
-                            >
-                              <Pencil className="h-3.5 w-3.5" />
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => handleEliminarContenido(c.id)}
-                              aria-label={`Eliminar contenido ${c.nombre}`}
-                              className="text-slate-400 hover:text-brand-alert-text"
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </button>
-                          </div>
-                        </div>
-                        <div className="mt-1 flex flex-wrap gap-1 text-[11px] text-[#475569]">
-                          <span className="rounded bg-white border border-[#E2E8F0] px-1.5 py-0.5 tabular-nums">
-                            {formatFechaCorta(c.fechaIso)}
-                          </span>
-                          <span className="rounded bg-brand-primary-soft px-1.5 py-0.5 font-semibold text-brand-primary">
-                            U.{c.unidadRomano}
-                          </span>
-                          <span className="rounded bg-slate-100 px-1.5 py-0.5">
-                            {c.tipoActividadNombre}
-                          </span>
-                          <span
-                            className="rounded bg-slate-100 px-1.5 py-0.5 font-mono"
-                            title={c.napDescripcion}
-                          >
-                            {c.napCodigo}
-                          </span>
-                        </div>
-                      </th>
-                    ))}
-                    <th className="bg-brand-bg px-4 py-3 text-center font-semibold text-[#0F172A] min-w-[150px]">
+                  ))}
+                    <th className="bg-brand-bg px-4 py-3 text-center font-semibold text-[#0F172A] min-w-[165px] whitespace-nowrap">
                       Promedio C{cuatrimestre}
                     </th>
                   </tr>
@@ -870,8 +931,7 @@ export function CalificacionesClient({
                   })}
                 </tbody>
               </table>
-            </div>
-          </div>
+          </StickyScrollTable>
 
           {/* Mobile (< 768px): Contenidos del cuatrimestre (editar/eliminar) + Tarjetas por alumno */}
           {contenidosActuales.length > 0 && (
@@ -1021,10 +1081,96 @@ export function CalificacionesClient({
           </div>
         </>
       )}
+      {typeof document !== "undefined" &&
+        hoveredCol &&
+        hoveredContenido &&
+        createPortal(
+          <div
+            data-testid="contenido-hover-card"
+            onMouseEnter={cancelCloseHover}
+            onMouseLeave={scheduleCloseHover}
+            style={{ top: hoveredCol.top, left: hoveredCol.left }}
+            className="fixed z-50 w-72 rounded-xl border border-[#E2E8F0] bg-white p-3.5 shadow-lg space-y-2.5 text-left"
+          >
+            <p className="text-xs font-semibold text-[#0F172A] leading-snug">
+              {hoveredContenido.nombre}
+            </p>
+
+            <div className="space-y-1.5 text-xs text-[#475569]">
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-500">Fecha</span>
+                <span className="font-medium text-[#0F172A] tabular-nums">
+                  {formatFechaArgentina(hoveredContenido.fechaIso)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-500">Unidad</span>
+                <span className="rounded bg-brand-primary-soft px-1.5 py-0.5 text-[11px] font-semibold text-brand-primary">
+                  Unidad {hoveredContenido.unidadRomano}
+                </span>
+              </div>
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-slate-500">Actividad</span>
+                <span className="font-medium text-[#0F172A]">
+                  {hoveredContenido.tipoActividadNombre}
+                </span>
+              </div>
+              <div className="border-t border-[#E2E8F0] pt-1.5">
+                <span className="block text-[11px] font-semibold text-brand-primary font-mono">
+                  {hoveredContenido.napCodigo}
+                </span>
+                <p className="mt-0.5 text-[11px] text-[#475569] leading-snug">
+                  {hoveredContenido.napDescripcion}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-1.5 border-t border-[#E2E8F0] pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const target = hoveredContenido;
+                  hoveredAnchorRef.current = null;
+                  setHoveredCol(null);
+                  openEditContenido(target);
+                }}
+                aria-label={`Editar contenido ${hoveredContenido.nombre}`}
+                className="inline-flex items-center gap-1 rounded-md border border-[#E2E8F0] bg-white px-2.5 py-1 text-xs font-medium text-[#475569] hover:border-brand-primary hover:text-brand-primary transition-colors"
+              >
+                <Pencil className="h-3.5 w-3.5" />
+                <span>Editar</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  const targetId = hoveredContenido.id;
+                  hoveredAnchorRef.current = null;
+                  setHoveredCol(null);
+                  handleEliminarContenido(targetId);
+                }}
+                aria-label={`Eliminar contenido ${hoveredContenido.nombre}`}
+                className="inline-flex items-center gap-1 rounded-md border border-[#E2E8F0] bg-white px-2.5 py-1 text-xs font-medium text-[#475569] hover:border-brand-alert/40 hover:bg-brand-alert-soft hover:text-brand-alert-text transition-colors"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>Eliminar</span>
+              </button>
+            </div>
+          </div>,
+          document.body
+        )}
       <ImportarAlumnosModal
         cursoId={cursoId}
         open={importModalOpen}
         onClose={() => setImportModalOpen(false)}
+      />
+      <EstructuraContenidosModal
+        open={estructuraModalOpen}
+        onClose={() => setEstructuraModalOpen(false)}
+        contenidosC1={grilla.contenidosC1}
+        contenidosC2={grilla.contenidosC2}
+        unidades={unidades}
+        naps={naps}
+        tipos={tipos}
       />
     </div>
   );

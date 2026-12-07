@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ANIOS_ESCOLARES,
   MATERIAS_SECUNDARIA_ARGENTINA,
+  compararCursosPorAnioYDivision,
   filtrarMateriasSecundaria,
   normalizarAnioEscolar,
 } from "../materias-secundaria";
@@ -48,5 +49,25 @@ describe("materias-secundaria (catálogo argentino y filtrado sin tildes)", () =
     expect(normalizarAnioEscolar("7mo")).toBe("7°");
     expect(normalizarAnioEscolar("5º")).toBe("5°");
     expect(normalizarAnioEscolar("4°")).toBe("4°");
+  });
+
+  it("ordena cursos primero por año escolar y luego por división en orden natural", () => {
+    const desordenados = [
+      { anioEscolar: "3°", division: "1ra", materia: "Historia", institucion: { nombre: "Escuela A" } },
+      { anioEscolar: "1°", division: "10ma", materia: "Matemática", institucion: { nombre: "Escuela A" } },
+      { anioEscolar: "2do", division: "2da", materia: "Geografía", institucion: { nombre: "Escuela B" } },
+      { anioEscolar: "1°", division: "2da", materia: "Lengua", institucion: { nombre: "Escuela B" } },
+      { anioEscolar: "2°", division: "1ra", materia: "Biología", institucion: { nombre: "Escuela A" } },
+    ];
+
+    const ordenados = [...desordenados].sort(compararCursosPorAnioYDivision);
+
+    expect(ordenados.map((c) => `${normalizarAnioEscolar(c.anioEscolar)} ${c.division}`)).toEqual([
+      "1° 2da",
+      "1° 10ma",
+      "2° 1ra",
+      "2° 2da",
+      "3° 1ra",
+    ]);
   });
 });

@@ -173,9 +173,17 @@ async function main() {
     const found = existingAlumnos.find(
       (a) => a.apellido === apellido && a.nombre === nombre
     );
-    if (found) return found;
+    if (found) {
+      if (found.archivadoAt !== null) {
+        return prisma.alumno.update({
+          where: { id: found.id },
+          data: { archivadoAt: null },
+        });
+      }
+      return found;
+    }
     return prisma.alumno.create({
-      data: { cursoId: curso.id, apellido, nombre, documento },
+      data: { cursoId: curso.id, apellido, nombre, documento, archivadoAt: null },
     });
   };
 

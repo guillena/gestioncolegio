@@ -27,6 +27,7 @@ export async function POST(
 
   try {
     const result = await confirmarImportacionAlumnos(session.uid, cursoId, body);
+    revalidatePath(`/cursos/${cursoId}/alumnos`);
     revalidatePath(`/cursos/${cursoId}/asistencias`);
     revalidatePath(`/cursos/${cursoId}/calificaciones`);
     revalidatePath(`/cursos/${cursoId}/informe-final`);

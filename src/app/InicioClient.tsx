@@ -10,6 +10,7 @@ import {
   FileText,
   GraduationCap,
   NotebookPen,
+  Users,
 } from "lucide-react";
 import { nombreDiaSemana } from "@/lib/domain/ciclo-lectivo";
 
@@ -68,6 +69,10 @@ function CursoQuickActions({
       <Link href={`/cursos/${cursoId}/notas`} className={QUICK_LINK_CLASS}>
         <NotebookPen className="h-3.5 w-3.5 shrink-0" />
         <span>Notas</span>
+      </Link>
+      <Link href={`/cursos/${cursoId}/alumnos`} className={QUICK_LINK_CLASS}>
+        <Users className="h-3.5 w-3.5 shrink-0" />
+        <span>Alumnos</span>
       </Link>
     </div>
   );

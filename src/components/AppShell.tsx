@@ -69,6 +69,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const handleContainerClickCapture = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) {
+      return;
+    }
+    const target = e.target as HTMLElement | null;
+    const anchor = target?.closest("a[href]") as HTMLAnchorElement | null;
+    if (!anchor || anchor.hasAttribute("download") || anchor.target === "_blank") {
+      return;
+    }
+    try {
+      const url = new URL(anchor.href, window.location.origin);
+      if (
+        url.origin === window.location.origin &&
+        !url.pathname.startsWith("/api/") &&
+        url.pathname !== pathname
+      ) {
+        setPendingHref(url.pathname);
+      }
+    } catch {
+      // Ignore malformed URLs
+    }
+  };
+
   const toggleCollapsed = () => {
     setCollapsed((prev) => {
       const next = !prev;
@@ -97,7 +120,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
   return (
-    <div className="min-h-screen bg-brand-bg text-[#0F172A] flex flex-col lg:flex-row">
+    <div
+      onClickCapture={handleContainerClickCapture}
+      className="min-h-screen bg-brand-bg text-[#0F172A] flex flex-col lg:flex-row"
+    >
       {/* Barra superior de progreso inmediato al navegar */}
       {pendingHref && (
         <div

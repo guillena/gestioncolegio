@@ -62,3 +62,53 @@ export function filtrarMateriasSecundaria(query: string): string[] {
     normalizarTextoMateria(materia).includes(q)
   );
 }
+
+/**
+ * Compara dos cursos ordenándolos por año escolar y luego por división (orden natural).
+ */
+export function compararCursosPorAnioYDivision(
+  a: {
+    anioEscolar: string;
+    division: string;
+    materia?: string;
+    cicloLectivo?: { anio: number };
+    institucion?: { nombre: string };
+  },
+  b: {
+    anioEscolar: string;
+    division: string;
+    materia?: string;
+    cicloLectivo?: { anio: number };
+    institucion?: { nombre: string };
+  }
+): number {
+  const anioCmp = normalizarAnioEscolar(a.anioEscolar).localeCompare(
+    normalizarAnioEscolar(b.anioEscolar),
+    "es",
+    { numeric: true, sensitivity: "base" }
+  );
+  if (anioCmp !== 0) return anioCmp;
+
+  const divCmp = a.division.trim().localeCompare(b.division.trim(), "es", {
+    numeric: true,
+    sensitivity: "base",
+  });
+  if (divCmp !== 0) return divCmp;
+
+  if (a.materia && b.materia) {
+    const matCmp = a.materia.localeCompare(b.materia, "es", { sensitivity: "base" });
+    if (matCmp !== 0) return matCmp;
+  }
+
+  if (a.cicloLectivo && b.cicloLectivo && a.cicloLectivo.anio !== b.cicloLectivo.anio) {
+    return b.cicloLectivo.anio - a.cicloLectivo.anio;
+  }
+
+  if (a.institucion && b.institucion) {
+    return a.institucion.nombre.localeCompare(b.institucion.nombre, "es", {
+      sensitivity: "base",
+    });
+  }
+
+  return 0;
+}

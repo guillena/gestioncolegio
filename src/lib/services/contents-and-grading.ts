@@ -250,7 +250,10 @@ export async function obtenerGrillaCalificaciones(
     where: { id: cursoId, institucion: { usuarioId } },
     include: {
       cicloLectivo: true,
-      alumnos: { orderBy: [{ apellido: "asc" }, { nombre: "asc" }] },
+      alumnos: {
+        where: { archivadoAt: null },
+        orderBy: [{ apellido: "asc" }, { nombre: "asc" }],
+      },
       contenidos: {
         orderBy: [{ fecha: "asc" }, { createdAt: "asc" }],
         include: {

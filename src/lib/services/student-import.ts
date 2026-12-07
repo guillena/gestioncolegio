@@ -9,6 +9,7 @@ export interface FilaImportacionAlumno {
   nombre: string;
   documento: string;
   duplicado: boolean;
+  duplicadoArchivado?: boolean;
   error: string | null;
   incluir: boolean;
 }
@@ -242,19 +243,29 @@ export async function previsualizarImportacionAlumnos(
     }
   }
 
-  // Alumnos existentes en el curso para detectar duplicados
+  // Alumnos existentes en el curso (activos y archivados) para detectar duplicados
   const existentes = await prisma.alumno.findMany({
     where: { cursoId },
-    select: { apellido: true, nombre: true, documento: true },
+    select: { apellido: true, nombre: true, documento: true, archivadoAt: true },
   });
-  const dnisExistentes = new Set(
-    existentes.map((e) => normalizarDni(e.documento)).filter(Boolean)
-  );
-  const nombresExistentes = new Set(
-    existentes.map(
-      (e) => `${normalizarTexto(e.apellido)}|${normalizarTexto(e.nombre)}`
-    )
-  );
+  const dnisExistentes = new Map<string, { archivado: boolean }>();
+  const nombresExistentes = new Map<string, { archivado: boolean }>();
+  for (const e of existentes) {
+    const isArchivado = e.archivadoAt !== null;
+    const d = normalizarDni(e.documento);
+    if (d) {
+      const prev = dnisExistentes.get(d);
+      // Si hay uno activo y otro archivado, priorizamos activo (archivado: false)
+      dnisExistentes.set(d, {
+        archivado: prev ? prev.archivado && isArchivado : isArchivado,
+      });
+    }
+    const nk = `${normalizarTexto(e.apellido)}|${normalizarTexto(e.nombre)}`;
+    const prevName = nombresExistentes.get(nk);
+    nombresExistentes.set(nk, {
+      archivado: prevName ? prevName.archivado && isArchivado : isArchivado,
+    });
+  }
 
   const filas: FilaImportacionAlumno[] = [];
   for (let r = cols.headerRowNumber + 1; r <= sheet.rowCount; r++) {
@@ -289,9 +300,15 @@ export async function previsualizarImportacionAlumnos(
         ? `${normalizarTexto(apellido)}|${normalizarTexto(nombre)}`
         : "";
 
-    const duplicado =
-      (dniNorm !== "" && dnisExistentes.has(dniNorm)) ||
-      (nameKey !== "" && nombresExistentes.has(nameKey));
+    const dniMatch = dniNorm !== "" ? dnisExistentes.get(dniNorm) : undefined;
+    const nameMatch = nameKey !== "" ? nombresExistentes.get(nameKey) : undefined;
+    const duplicado = Boolean(dniMatch || nameMatch);
+    const duplicadoArchivado =
+      duplicado &&
+      Boolean(
+        (dniMatch ? dniMatch.archivado : true) &&
+          (nameMatch ? nameMatch.archivado : true)
+      );
 
     filas.push({
       filaExcel: r,
@@ -299,6 +316,7 @@ export async function previsualizarImportacionAlumnos(
       nombre,
       documento,
       duplicado,
+      duplicadoArchivado,
       error,
       incluir: !duplicado && error === null,
     });

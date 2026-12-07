@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { compararCursosPorAnioYDivision } from "@/lib/domain/materias-secundaria";
 import { parseUtcDate, toIsoDate } from "@/lib/domain/ciclo-lectivo";
 import {
   cicloLectivoSchema,
@@ -215,18 +216,18 @@ export async function listarCursos(
     cicloLectivoId?: string;
   }
 ) {
-  return prisma.curso.findMany({
+  const cursos = await prisma.curso.findMany({
     where: {
       institucion: { usuarioId },
       institucionId: filtros?.institucionId || undefined,
       cicloLectivoId: filtros?.cicloLectivoId || undefined,
     },
     orderBy: [
-      { cicloLectivo: { anio: "desc" } },
-      { institucion: { nombre: "asc" } },
       { anioEscolar: "asc" },
       { division: "asc" },
       { materia: "asc" },
+      { cicloLectivo: { anio: "desc" } },
+      { institucion: { nombre: "asc" } },
     ],
     include: {
       institucion: true,
@@ -234,10 +235,16 @@ export async function listarCursos(
       docente: true,
       horarios: { orderBy: [{ diaSemana: "asc" }, { horaInicio: "asc" }] },
       _count: {
-        select: { alumnos: true, contenidos: true, ausencias: true },
+        select: {
+          alumnos: { where: { archivadoAt: null } },
+          contenidos: true,
+          ausencias: true,
+        },
       },
     },
   });
+
+  return cursos.sort(compararCursosPorAnioYDivision);
 }
 
 export async function obtenerCursoDetalle(usuarioId: string, cursoId: string) {
@@ -248,7 +255,10 @@ export async function obtenerCursoDetalle(usuarioId: string, cursoId: string) {
       cicloLectivo: true,
       docente: true,
       horarios: { orderBy: [{ diaSemana: "asc" }, { horaInicio: "asc" }] },
-      alumnos: { orderBy: [{ apellido: "asc" }, { nombre: "asc" }] },
+      alumnos: {
+        where: { archivadoAt: null },
+        orderBy: [{ apellido: "asc" }, { nombre: "asc" }],
+      },
       unidades: { orderBy: { numero: "asc" } },
       naps: { orderBy: { codigo: "asc" } },
     },

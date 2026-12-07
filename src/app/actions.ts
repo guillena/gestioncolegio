@@ -45,6 +45,12 @@ import {
 } from "@/lib/services/final-report";
 import { guardarNotasCurso } from "@/lib/services/course-notes";
 import {
+  archivarAlumno,
+  eliminarAlumnoArchivado,
+  eliminarTodosAlumnosArchivados,
+  recuperarAlumno,
+} from "@/lib/services/students";
+import {
   actualizarContenido,
   agregarSiguienteUnidadCurso,
   crearContenido,
@@ -352,6 +358,7 @@ export async function crearAlumnoAction(input: {
   try {
     const session = await requireSession();
     const data = await crearAlumno(session.uid, input);
+    revalidatePath(`/cursos/${input.cursoId}/alumnos`);
     revalidatePath(`/cursos/${input.cursoId}/asistencias`);
     revalidatePath(`/cursos/${input.cursoId}/calificaciones`);
     revalidatePath(`/cursos/${input.cursoId}/informe-final`);
@@ -370,6 +377,7 @@ export async function actualizarAlumnoAction(
   try {
     const session = await requireSession();
     const data = await actualizarAlumno(session.uid, id, input);
+    revalidatePath(`/cursos/${cursoId}/alumnos`);
     revalidatePath(`/cursos/${cursoId}/asistencias`);
     revalidatePath(`/cursos/${cursoId}/calificaciones`);
     revalidatePath(`/cursos/${cursoId}/informe-final`);
@@ -386,6 +394,7 @@ export async function eliminarAlumnoAction(
   try {
     const session = await requireSession();
     await eliminarAlumno(session.uid, id);
+    revalidatePath(`/cursos/${cursoId}/alumnos`);
     revalidatePath(`/cursos/${cursoId}/asistencias`);
     revalidatePath(`/cursos/${cursoId}/calificaciones`);
     revalidatePath(`/cursos/${cursoId}/informe-final`);
@@ -393,6 +402,77 @@ export async function eliminarAlumnoAction(
     return { ok: true };
   } catch (err) {
     return handleError(err);
+  }
+}
+
+export async function archivarAlumnoAction(
+  id: string,
+  cursoId: string
+): Promise<ActionResult> {
+  try {
+    const session = await requireSession();
+    const data = await archivarAlumno(session.uid, id);
+    revalidatePath(`/cursos/${cursoId}/alumnos`);
+    revalidatePath(`/cursos/${cursoId}/asistencias`);
+    revalidatePath(`/cursos/${cursoId}/calificaciones`);
+    revalidatePath(`/cursos/${cursoId}/informe-final`);
+    revalidatePath("/cursos");
+    return { ok: true, data };
+  } catch (err) {
+    return handleError(err);
+  }
+}
+
+export async function recuperarAlumnoAction(
+  id: string,
+  cursoId: string
+): Promise<ActionResult> {
+  try {
+    const session = await requireSession();
+    const data = await recuperarAlumno(session.uid, id);
+    revalidatePath(`/cursos/${cursoId}/alumnos`);
+    revalidatePath(`/cursos/${cursoId}/asistencias`);
+    revalidatePath(`/cursos/${cursoId}/calificaciones`);
+    revalidatePath(`/cursos/${cursoId}/informe-final`);
+    revalidatePath("/cursos");
+    return { ok: true, data };
+  } catch (err) {
+    return handleError(err);
+  }
+}
+
+export async function eliminarAlumnoArchivadoAction(
+  id: string,
+  cursoId: string
+): Promise<ActionResult> {
+  try {
+    const session = await requireSession();
+    await eliminarAlumnoArchivado(session.uid, id);
+    revalidatePath(`/cursos/${cursoId}/alumnos`);
+    revalidatePath(`/cursos/${cursoId}/asistencias`);
+    revalidatePath(`/cursos/${cursoId}/calificaciones`);
+    revalidatePath(`/cursos/${cursoId}/informe-final`);
+    revalidatePath("/cursos");
+    return { ok: true };
+  } catch (err) {
+    return handleError(err);
+  }
+}
+
+export async function eliminarTodosAlumnosArchivadosAction(
+  cursoId: string
+): Promise<ActionResult<{ eliminados: number }>> {
+  try {
+    const session = await requireSession();
+    const data = await eliminarTodosAlumnosArchivados(session.uid, cursoId);
+    revalidatePath(`/cursos/${cursoId}/alumnos`);
+    revalidatePath(`/cursos/${cursoId}/asistencias`);
+    revalidatePath(`/cursos/${cursoId}/calificaciones`);
+    revalidatePath(`/cursos/${cursoId}/informe-final`);
+    revalidatePath("/cursos");
+    return { ok: true, data };
+  } catch (err) {
+    return handleError(err) as ActionResult<{ eliminados: number }>;
   }
 }
 
