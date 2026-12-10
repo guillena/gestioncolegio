@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { CursoHeader } from "@/components/CursoHeader";
 import { requirePageSession } from "@/lib/auth-server";
+import { obtenerHoyArgentinaIso } from "@/lib/domain/ciclo-lectivo";
 import { obtenerCursoDetalle } from "@/lib/services/institutions-and-cycles";
 import { obtenerGrillaAusencias } from "@/lib/services/attendance-tracking";
 import { AusenciasClient } from "../ausencias/AusenciasClient";
@@ -28,6 +29,7 @@ export default async function CursoAsistenciasPage({
         cursoId={curso.id}
         grillaC1={grillaC1}
         grillaC2={grillaC2}
+        hoyIso={obtenerHoyArgentinaIso()}
       />
     </div>
   );

@@ -28,11 +28,12 @@ test.describe("Exportación de curso a Excel (.xlsx)", () => {
     expect(excelHref).toMatch(/^\/api\/cursos\/.+\/excel$/);
 
     // También visible en Calificaciones e Informe Final
-    await page.getByRole("link", { name: "Calificaciones", exact: true }).click();
+    const navCurso = page.getByRole("navigation", { name: "Secciones del curso" });
+    await navCurso.getByRole("link", { name: "Calificaciones", exact: true }).click();
     await expect(page).toHaveURL(/\/calificaciones$/, { timeout: 15000 });
     await expect(page.getByTestId("btn-descargar-excel")).toBeVisible();
 
-    await page.getByRole("link", { name: "Informe Final", exact: true }).click();
+    await navCurso.getByRole("link", { name: "Informe Final", exact: true }).click();
     await expect(page).toHaveURL(/\/informe-final$/, { timeout: 15000 });
     await expect(page.getByTestId("btn-descargar-excel")).toBeVisible();
 

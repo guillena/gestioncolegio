@@ -166,7 +166,15 @@ export async function GET(
         }
       };
 
+      if (data.column.index === 2 && fila.infInterm1 === "TED") {
+        data.cell.styles.textColor = [185, 28, 28];
+        data.cell.styles.fontStyle = "bold";
+      }
       if (data.column.index === 3) checkRed(fila.cuatrim1);
+      if (data.column.index === 4 && fila.infInterm2 === "TED") {
+        data.cell.styles.textColor = [185, 28, 28];
+        data.cell.styles.fontStyle = "bold";
+      }
       if (data.column.index === 5) checkRed(fila.cuatrim2);
       if (data.column.index === 6) checkRed(fila.intenC1);
       if (data.column.index === 7) checkRed(fila.califFinal);

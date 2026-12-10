@@ -60,8 +60,9 @@ test.describe("Barra horizontal fija inferior en Asistencias, Calificaciones e I
     // En desktop: probar también en ancho Full HD 1920x900 para asegurar Informe Final y Calificaciones
     await page.setViewportSize({ width: 1440, height: 800 });
 
-    // 1. Verificar barra horizontal fija en Asistencias
+    // 1. Verificar barra horizontal fija en Asistencias al desplegar todas las fechas del cuatrimestre
     await page.goto(`/cursos/${cursoId}/asistencias`);
+    await page.getByTestId("toggle-todas-fechas").click();
     const barAsist = page.getByTestId("sticky-horizontal-scrollbar");
     await expect(barAsist).toBeVisible();
 

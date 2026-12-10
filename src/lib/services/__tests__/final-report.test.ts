@@ -16,6 +16,7 @@ import {
   crearContenido,
   crearNapCurso,
   crearTipoActividad,
+  guardarCalificacionCuatrimestreManual,
   registrarCalificacion,
 } from "@/lib/services/contents-and-grading";
 import {
@@ -166,6 +167,34 @@ describe("Servicio final-report", () => {
     expect(fila.inasC2).toBe(0);
     expect(fila.porcentajeAsistencia).toBe(90);
     expect(fila.observaciones).toBe("Excelente progreso");
+
+    // Verificar TED cuando Calificación C1 es < 4 y propagación de override manual cuatrimestral
+    const alTed = await crearAlumno(usuarioId, {
+      cursoId: curso.id,
+      apellido: "Zárate",
+      nombre: "Bruno",
+      documento: "53000111",
+    });
+    await registrarCalificacion(usuarioId, {
+      alumnoId: alTed.id,
+      contenidoId: c1.id,
+      nota: 3.5,
+    });
+
+    let informeConTed = await obtenerInformeFinalCurso(usuarioId, curso.id);
+    let filaBruno = informeConTed!.filas.find((f) => f.alumnoId === alTed.id)!;
+    expect(filaBruno.cuatrim1).toBe(3.5);
+    expect(filaBruno.infInterm1).toBe("TED");
+
+    await guardarCalificacionCuatrimestreManual(usuarioId, {
+      alumnoId: alTed.id,
+      cuatrimestre: 1,
+      nota: 7.5,
+    });
+    informeConTed = await obtenerInformeFinalCurso(usuarioId, curso.id);
+    filaBruno = informeConTed!.filas.find((f) => f.alumnoId === alTed.id)!;
+    expect(filaBruno.cuatrim1).toBe(7.5);
+    expect(filaBruno.infInterm1).toBe("TEA");
 
     // Marcar el primer martes real de C1 (y registrarle un AUSENTE previo) como día sin clase
     const grillaC1 = await obtenerGrillaAusencias(usuarioId, curso.id, 1);

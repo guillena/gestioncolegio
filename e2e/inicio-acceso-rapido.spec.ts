@@ -1,73 +1,97 @@
 import { expect, test } from "@playwright/test";
-import { loginAsAdmin } from "./helpers/auth";
 
-test.describe("Inicio operativo: acceso rápido por curso y clases de hoy", () => {
-  test("muestra Clases de hoy en martes, oculta en domingo, filtra por ciclo/colegio y navega en 1 clic", async ({
+test.describe("Inicio simplificado, selector de curso y Configuración", () => {
+  test("muestra 4 botones principales, estado vacío con 0 cursos, redirección directa con 1 curso y selector con Clases de hoy con >1 curso", async ({
     page,
   }) => {
-    test.setTimeout(60000);
+    test.setTimeout(90000);
+    const tag = `${Date.now().toString().slice(-6)}_${test.info().project.name}`;
 
-    // 1. Fijar reloj en un MARTES (2026-03-10 15:00 ART) antes de cargar /
+    // Fijar reloj del navegador en un MARTES (díaSemana=2, que es el horario por defecto al crear curso)
     await page.clock.setFixedTime(new Date("2026-03-10T18:00:00Z"));
-    await loginAsAdmin(page);
+
+    const regRes = await page.request.post("/api/auth/register", {
+      data: {
+        nombre: "Docente",
+        apellido: `Simple ${tag}`,
+        login: `simple_${tag}`.toLowerCase(),
+        password: "ClaveSegura123",
+        nombreColegio: `Colegio Simple ${tag}`,
+      },
+    });
+    expect(regRes.ok()).toBeTruthy();
+
+    // 1. Verificar Inicio minimalista con 4 botones y card de Notificaciones
     await page.goto("/");
+    await expect(page.getByTestId("inicio-btn-asistencias")).toBeVisible();
+    await expect(page.getByTestId("inicio-btn-calificaciones")).toBeVisible();
+    await expect(page.getByTestId("inicio-btn-informe-final")).toBeVisible();
+    await expect(page.getByTestId("inicio-btn-configuracion")).toBeVisible();
+    await expect(page.getByTestId("card-notificaciones")).toBeVisible();
+    await expect(page.getByTestId("notificaciones-vacias")).toBeVisible();
 
-    await expect(page.getByRole("heading", { name: "Inicio", level: 1 })).toBeVisible();
-    await expect(page.getByLabel("Filtrar inicio por ciclo lectivo")).toBeVisible();
-    await expect(page.getByLabel("Filtrar inicio por colegio")).toBeVisible();
+    // 2. Con 0 cursos, tocar Asistencias muestra estado vacío invitando a crear el primer curso
+    await page.getByTestId("inicio-btn-asistencias").click();
+    await expect(page.getByTestId("empty-cursos-selector")).toBeVisible();
+    await page.getByRole("link", { name: "Crear mi primer curso" }).click();
+    await expect(page).toHaveURL(/\/cursos$/, { timeout: 15000 });
 
-    // Sección "Clases de hoy" visible con el curso semilla de los martes (15:15–17:15)
-    const hoySection = page.getByTestId("clases-de-hoy");
-    await expect(hoySection).toBeVisible();
-    await expect(hoySection).toContainText("2do 2da — Geografía");
-    await expect(hoySection).toContainText("15:15–17:15");
+    // Crear 1.º curso (tiene horario por defecto los Martes 15:15–17:15)
+    await page.getByRole("button", { name: "Nuevo curso" }).first().click();
+    await page.getByLabel("Año escolar *").selectOption("2°");
+    await page.getByLabel("División *").fill("A");
+    await page.getByLabel("Materia *").fill("Geografía");
+    await page.getByRole("button", { name: "Crear curso" }).click();
+    await expect(
+      page.locator("article", { hasText: "2° A — Geografía" }).first()
+    ).toBeVisible();
 
-    // Sección "Tus cursos" con los 3 accesos directos y sin botones CRUD de editar/eliminar
-    const tusCursos = page.getByTestId("tus-cursos");
-    await expect(tusCursos).toBeVisible();
-    const cursoRow = tusCursos
-      .locator("article", { hasText: "2do 2da — Geografía" })
-      .first();
-    await expect(cursoRow.getByRole("link", { name: "Asistencias" })).toBeVisible();
-    await expect(cursoRow.getByRole("link", { name: "Calificaciones" })).toBeVisible();
-    await expect(cursoRow.getByRole("link", { name: "Informe" })).toBeVisible();
-    await expect(cursoRow.getByRole("button", { name: /Editar|Eliminar/ })).toHaveCount(0);
-
-    // Navegación en 1 clic a Asistencias
-    await hoySection.getByRole("link", { name: "Asistencias" }).first().click();
-    await expect(page).toHaveURL(/\/cursos\/.+\/asistencias$/, { timeout: 15000 });
-
-    // Volver a / desde el enlace "Volver al inicio" del encabezado del curso y navegar en 1 clic a Calificaciones
-    await page.getByRole("link", { name: /Volver al inicio/ }).click();
-    await expect(page).toHaveURL(/\/$/, { timeout: 15000 });
-    await page
-      .getByTestId("tus-cursos")
-      .locator("article", { hasText: "2do 2da — Geografía" })
-      .first()
-      .getByRole("link", { name: "Calificaciones" })
-      .click();
-    await expect(page).toHaveURL(/\/cursos\/.+\/calificaciones$/, { timeout: 15000 });
-
-    // Volver a / y navegar en 1 clic a Informe Final
+    // 3. Con exactamente 1 curso, tocar Asistencias o Calificaciones redirige directo sin selector
     await page.goto("/");
-    await page
-      .getByTestId("tus-cursos")
-      .locator("article", { hasText: "2do 2da — Geografía" })
-      .first()
-      .getByRole("link", { name: "Informe" })
-      .click();
-    await expect(page).toHaveURL(/\/cursos\/.+\/informe-final$/, { timeout: 15000 });
+    await page.getByTestId("inicio-btn-asistencias").click();
+    await expect(page).toHaveURL(/\/cursos\/[^/]+\/asistencias$/, {
+      timeout: 15000,
+    });
 
-    // 2. Fijar reloj en un DOMINGO (2026-03-08 15:00 ART): "Clases de hoy" se oculta
-    await page.clock.setFixedTime(new Date("2026-03-08T18:00:00Z"));
     await page.goto("/");
-    await expect(page.getByTestId("clases-de-hoy")).toHaveCount(0);
-    await expect(page.getByTestId("tus-cursos")).toContainText("2do 2da — Geografía");
+    await page.getByTestId("inicio-btn-calificaciones").click();
+    await expect(page).toHaveURL(/\/cursos\/[^/]+\/calificaciones$/, {
+      timeout: 15000,
+    });
 
-    // 3. Filtrar por colegio específico
-    await page
-      .getByLabel("Filtrar inicio por colegio")
-      .selectOption({ label: "EES N.º 12" });
-    await expect(page.getByTestId("tus-cursos")).toContainText("2do 2da — Geografía");
+    // 4. Verificar hub de Configuración (/configuracion) con accesos a Cursos, Colegios, Ciclos y Docentes
+    await page.goto("/");
+    await page.getByTestId("inicio-btn-configuracion").click();
+    await expect(page).toHaveURL(/\/configuracion$/, { timeout: 15000 });
+    await expect(page.getByTestId("config-card-cursos")).toBeVisible();
+    await expect(page.getByTestId("config-card-colegios")).toBeVisible();
+    await expect(page.getByTestId("config-card-ciclos")).toBeVisible();
+    await expect(page.getByTestId("config-card-docentes")).toBeVisible();
+
+    // Crear un 2.º curso desde Configuración -> Cursos
+    await page.getByTestId("config-card-cursos").click();
+    await expect(page).toHaveURL(/\/cursos$/, { timeout: 15000 });
+    await page.getByRole("button", { name: "Nuevo curso" }).first().click();
+    await page.getByLabel("Año escolar *").selectOption("3°");
+    await page.getByLabel("División *").fill("B");
+    await page.getByLabel("Materia *").fill("Historia");
+    await page.getByRole("button", { name: "Crear curso" }).click();
+    await expect(
+      page.locator("article", { hasText: "3° B — Historia" }).first()
+    ).toBeVisible();
+
+    // 5. Con >1 curso, tocar Asistencias muestra el selector destacando "Clases de hoy" (es martes)
+    await page.goto("/");
+    await page.getByTestId("inicio-btn-asistencias").click();
+    await expect(page).toHaveURL(/\/asistencias$/, { timeout: 15000 });
+    const seccionHoy = page.getByTestId("seccion-clases-hoy");
+    await expect(seccionHoy).toBeVisible();
+    await expect(seccionHoy).toContainText("2° A — Geografía");
+    await expect(seccionHoy).toContainText("3° B — Historia");
+
+    await seccionHoy.getByRole("link", { name: /2° A — Geografía/ }).click();
+    await expect(page).toHaveURL(/\/cursos\/[^/]+\/asistencias$/, {
+      timeout: 15000,
+    });
   });
 });

@@ -4,6 +4,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import {
+  Eye,
+  EyeOff,
   FileSpreadsheet,
   FolderTree,
   Pencil,
@@ -22,14 +24,16 @@ import {
   crearTipoActividadAction,
   eliminarContenidoAction,
   guardarCalificacionAction,
+  guardarCalificacionCuatrimestreAction,
 } from "@/app/actions";
 import { EstructuraContenidosModal } from "@/components/EstructuraContenidosModal";
 import { ImportarAlumnosModal } from "@/components/ImportarAlumnosModal";
-import { StatusBadge } from "@/components/StatusBadge";
 import { StickyScrollTable } from "@/components/StickyScrollTable";
 import {
   obtenerRangoColorCalificacion,
+  obtenerRangoColorIntermedio,
   type RangoColorCalificacion,
+  type ResumenCuatrimestreAlumno,
 } from "@/lib/domain/calificaciones";
 import {
   deducirCuatrimestre,
@@ -79,17 +83,16 @@ function inputClassesPorRango(rango: RangoColorCalificacion): string {
   return "border-[#E2E8F0] bg-white text-[#0F172A]";
 }
 
-function textClassNotaFinal(rango: RangoColorCalificacion): string {
-  if (rango === "ROJO") return "text-brand-alert-text";
-  if (rango === "VERDE") return "text-brand-support-text";
-  if (rango === "AZUL") return "text-brand-primary";
-  return "text-[#0F172A]";
+function formatCalificacionInput(nota: number | null): string {
+  if (nota === null) return "";
+  if (nota === 0) return "0";
+  return nota.toFixed(2);
 }
 
-function textClassPromedio(rango: RangoColorCalificacion): string {
-  if (rango === "ROJO") return "text-brand-alert-text font-medium";
-  if (rango === "VERDE") return "text-brand-support-text font-medium";
-  if (rango === "AZUL") return "text-brand-primary font-medium";
+function textClassValorRango(rango: RangoColorCalificacion): string {
+  if (rango === "ROJO") return "text-brand-alert-text font-semibold";
+  if (rango === "VERDE") return "text-brand-support-text font-semibold";
+  if (rango === "AZUL") return "text-brand-primary font-semibold";
   return "text-[#475569]";
 }
 
@@ -111,6 +114,7 @@ export function CalificacionesClient({
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [cuatrimestre, setCuatrimestre] = useState<1 | 2>(1);
+  const [mostrarPromedio, setMostrarPromedio] = useState(false);
   const [showAddContenido, setShowAddContenido] = useState(false);
   const [showAddAlumno, setShowAddAlumno] = useState(false);
   const [importModalOpen, setImportModalOpen] = useState(false);
@@ -140,7 +144,12 @@ export function CalificacionesClient({
   const [nuevoNapDesc, setNuevoNapDesc] = useState("");
 
   const [notaDraft, setNotaDraft] = useState<Record<string, string>>({});
+  const [califDraft, setCalifDraft] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setCalifDraft({});
+  }, [grilla]);
 
   // Tarjeta flotante al pararse sobre el encabezado de una columna de contenido
   const [hoveredCol, setHoveredCol] = useState<{
@@ -397,6 +406,12 @@ export function CalificacionesClient({
           cursoId,
           nota: null,
         });
+        setCalifDraft((prev) => {
+          const next = { ...prev };
+          delete next[`${alumnoId}:C${cuatrimestre}`];
+          delete next[`m:${alumnoId}:C${cuatrimestre}`];
+          return next;
+        });
         router.refresh();
         return;
       }
@@ -418,6 +433,87 @@ export function CalificacionesClient({
         ...prev,
         [`${alumnoId}:${contenidoId}`]: nota.toFixed(2),
         [`m:${alumnoId}:${contenidoId}`]: nota.toFixed(2),
+      }));
+      setCalifDraft((prev) => {
+        const next = { ...prev };
+        delete next[`${alumnoId}:C${cuatrimestre}`];
+        delete next[`m:${alumnoId}:C${cuatrimestre}`];
+        return next;
+      });
+      router.refresh();
+    });
+  };
+
+  const handleGuardarCalificacionCuatrimestre = (
+    alumnoId: string,
+    cuat: 1 | 2,
+    draftKey: string,
+    resumenActual: ResumenCuatrimestreAlumno
+  ) => {
+    if (!(draftKey in califDraft)) return;
+
+    const raw = califDraft[draftKey];
+    const trimmed = raw.trim().replace(",", ".");
+    const serverDisplay = formatCalificacionInput(resumenActual.calificacion);
+
+    if (trimmed === serverDisplay) {
+      setCalifDraft((prev) => {
+        const next = { ...prev };
+        delete next[draftKey];
+        return next;
+      });
+      return;
+    }
+
+    setError(null);
+    startTransition(async () => {
+      if (trimmed === "") {
+        if (!resumenActual.esManual) {
+          setCalifDraft((prev) => {
+            const next = { ...prev };
+            delete next[draftKey];
+            return next;
+          });
+          return;
+        }
+        const res = await guardarCalificacionCuatrimestreAction({
+          alumnoId,
+          cursoId,
+          cuatrimestre: cuat,
+          nota: null,
+        });
+        if (!res.ok) {
+          setError(res.error ?? "No se pudo restablecer la calificación.");
+          return;
+        }
+        setCalifDraft((prev) => {
+          const next = { ...prev };
+          delete next[`${alumnoId}:C${cuat}`];
+          delete next[`m:${alumnoId}:C${cuat}`];
+          return next;
+        });
+        router.refresh();
+        return;
+      }
+
+      const nota = Number(trimmed);
+      const res = await guardarCalificacionCuatrimestreAction({
+        alumnoId,
+        cursoId,
+        cuatrimestre: cuat,
+        nota,
+      });
+      if (!res.ok) {
+        setError(
+          res.error ??
+            "La calificación debe estar entre 1 y 10 con decimales .00, .25, .50 o .75."
+        );
+        return;
+      }
+      setCalifDraft((prev) => ({
+        ...prev,
+        [`${alumnoId}:C${cuat}`]: nota.toFixed(2),
+        [`m:${alumnoId}:C${cuat}`]: nota.toFixed(2),
       }));
       router.refresh();
     });
@@ -453,6 +549,29 @@ export function CalificacionesClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            data-testid="toggle-promedio"
+            aria-pressed={mostrarPromedio}
+            onClick={() => setMostrarPromedio((prev) => !prev)}
+            className={`inline-flex items-center justify-center gap-2 rounded-lg border px-3.5 py-2 text-sm font-medium transition-colors ${
+              mostrarPromedio
+                ? "border-brand-primary bg-brand-primary-soft text-brand-primary"
+                : "border-[#E2E8F0] bg-white text-[#475569] hover:border-brand-primary hover:text-brand-primary"
+            }`}
+          >
+            {mostrarPromedio ? (
+              <>
+                <EyeOff className="h-4 w-4" />
+                Ocultar promedio
+              </>
+            ) : (
+              <>
+                <Eye className="h-4 w-4" />
+                Mostrar promedio
+              </>
+            )}
+          </button>
           <button
             type="button"
             onClick={() => setEstructuraModalOpen(true)}
@@ -794,9 +913,9 @@ export function CalificacionesClient({
       {/* Ayuda de regla de calificación */}
       <p className="text-xs text-[#475569] px-1">
         Notas válidas: <strong>1 a 10</strong> con decimales <strong>.00, .25, .50 o .75</strong>. Colores:{" "}
-        <strong className="text-brand-alert-text">&lt; 4 rojo</strong>,{" "}
-        <strong className="text-brand-support-text">4 a &lt; 7 verde</strong>,{" "}
-        <strong className="text-brand-primary">7 a 10 azul</strong>. Redondeo: ≤ .49 abajo, ≥ .51 arriba, .50 arriba si todos los contenidos tienen nota (abajo si falta alguno). ≥ 7 Aprobado.
+        <strong className="text-brand-alert-text">&lt; 4 rojo</strong> (TED),{" "}
+        <strong className="text-brand-support-text">4 a &lt; 7 verde</strong> (TEP),{" "}
+        <strong className="text-brand-primary">7 a 10 azul</strong> (TEA). Calificación C1/C2: nota máxima si todas son ≥ 7 o mínima (vacíos = 0) si alguna es &lt; 7; editable manualmente.
       </p>
 
       {/* Grilla Principal Alumno × Contenidos (siempre muestra los alumnos aunque haya 0 contenidos) */}
@@ -831,17 +950,49 @@ export function CalificacionesClient({
                       className="px-3 py-3 text-center font-semibold text-[#0F172A] min-w-[130px] max-w-[200px] border-r border-[#E2E8F0] align-middle cursor-default hover:bg-brand-primary-soft/60 focus:bg-brand-primary-soft/60 focus:outline-none transition-colors"
                     >
                       <span className="block truncate leading-snug">{c.nombre}</span>
+                      <span className="mt-0.5 block text-[11px] font-normal text-[#475569] tabular-nums">
+                        {formatFechaCorta(c.fechaIso)}
+                      </span>
                     </th>
                   ))}
-                    <th className="bg-brand-bg px-4 py-3 text-center font-semibold text-[#0F172A] min-w-[165px] whitespace-nowrap">
-                      Promedio C{cuatrimestre}
+                    <th
+                      data-testid={`header-calificacion-C${cuatrimestre}`}
+                      className="bg-brand-bg px-3 py-3 text-center font-semibold text-[#0F172A] min-w-[135px] border-r border-[#E2E8F0] whitespace-nowrap"
+                    >
+                      Calificación C{cuatrimestre}
                     </th>
+                    <th
+                      data-testid={`header-intermedio-C${cuatrimestre}`}
+                      className={`bg-brand-bg px-3 py-3 text-center font-semibold text-[#0F172A] min-w-[110px] whitespace-nowrap ${
+                        mostrarPromedio ? "border-r border-[#E2E8F0]" : ""
+                      }`}
+                    >
+                      Intermedio
+                    </th>
+                    {mostrarPromedio && (
+                      <th
+                        data-testid={`header-promedio-C${cuatrimestre}`}
+                        className="bg-brand-bg px-3 py-3 text-center font-semibold text-[#0F172A] min-w-[110px] whitespace-nowrap"
+                      >
+                        Promedio
+                      </th>
+                    )}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E2E8F0]">
                   {grilla.alumnos.map((al) => {
                     const resumen = cuatrimestre === 1 ? al.resumenC1 : al.resumenC2;
-                    const rangoFinal = obtenerRangoColorCalificacion(resumen.notaFinal);
+                    const califKey = `${al.alumnoId}:C${cuatrimestre}`;
+                    const califVal =
+                      califKey in califDraft
+                        ? califDraft[califKey]
+                        : formatCalificacionInput(resumen.calificacion);
+                    const rangoCalifInput = obtenerRangoColorCalificacion(
+                      parseNotaInput(califVal)
+                    );
+                    const rangoIntermedio = obtenerRangoColorIntermedio(
+                      resumen.intermedio
+                    );
                     const rangoProm = obtenerRangoColorCalificacion(
                       resumen.promedioExacto
                     );
@@ -897,35 +1048,84 @@ export function CalificacionesClient({
                           );
                         })}
                         <td
-                          data-testid={`resumen-${al.alumnoId}-C${cuatrimestre}`}
-                          className="bg-brand-bg px-4 py-2.5 text-center"
+                          data-testid={`celda-calificacion-${al.alumnoId}-C${cuatrimestre}`}
+                          className="bg-brand-bg/60 px-3 py-2 text-center border-r border-[#E2E8F0]"
                         >
-                          <div className="flex flex-col items-center gap-1">
-                            <div className="flex items-center gap-1.5">
-                              <span
-                                data-testid={`nota-final-${al.alumnoId}-C${cuatrimestre}`}
-                                data-grade-color={rangoFinal.toLowerCase()}
-                                className={`text-base font-bold tabular-nums ${textClassNotaFinal(
-                                  rangoFinal
-                                )}`}
-                              >
-                                {resumen.notaFinal !== null ? resumen.notaFinal : "—"}
-                              </span>
-                              <StatusBadge estado={resumen.estado} />
-                            </div>
+                          <input
+                            type="number"
+                            step="0.25"
+                            min={0}
+                            max={10}
+                            aria-label={`Calificación C${cuatrimestre} de ${al.apellido} ${al.nombre}`}
+                            data-testid={`calificacion-cuatrimestre-${al.alumnoId}-C${cuatrimestre}`}
+                            data-grade-color={rangoCalifInput.toLowerCase()}
+                            data-is-manual={resumen.esManual ? "true" : "false"}
+                            value={califVal}
+                            onChange={(e) =>
+                              setCalifDraft((prev) => ({
+                                ...prev,
+                                [califKey]: e.target.value,
+                              }))
+                            }
+                            onBlur={() =>
+                              handleGuardarCalificacionCuatrimestre(
+                                al.alumnoId,
+                                cuatrimestre,
+                                califKey,
+                                resumen
+                              )
+                            }
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") {
+                                e.currentTarget.blur();
+                              } else if (e.key === "Escape") {
+                                setCalifDraft((prev) => {
+                                  const next = { ...prev };
+                                  delete next[califKey];
+                                  return next;
+                                });
+                              }
+                            }}
+                            placeholder="—"
+                            className={`w-20 rounded-md border px-2 py-1 text-center text-sm tabular-nums focus:border-brand-primary focus:outline-none ${inputClassesPorRango(
+                              rangoCalifInput
+                            )}`}
+                          />
+                        </td>
+                        <td
+                          data-testid={`celda-intermedio-${al.alumnoId}-C${cuatrimestre}`}
+                          className={`bg-brand-bg/60 px-3 py-2.5 text-center ${
+                            mostrarPromedio ? "border-r border-[#E2E8F0]" : ""
+                          }`}
+                        >
+                          <span
+                            data-testid={`intermedio-${al.alumnoId}-C${cuatrimestre}`}
+                            data-grade-color={rangoIntermedio.toLowerCase()}
+                            className={`text-sm tracking-wide ${textClassValorRango(
+                              rangoIntermedio
+                            )}`}
+                          >
+                            {resumen.intermedio || "—"}
+                          </span>
+                        </td>
+                        {mostrarPromedio && (
+                          <td
+                            data-testid={`celda-promedio-${al.alumnoId}-C${cuatrimestre}`}
+                            className="bg-brand-bg/60 px-3 py-2.5 text-center"
+                          >
                             <span
                               data-testid={`promedio-exacto-${al.alumnoId}-C${cuatrimestre}`}
                               data-grade-color={rangoProm.toLowerCase()}
-                              className={`text-[11px] tabular-nums ${textClassPromedio(
+                              className={`text-sm tabular-nums ${textClassValorRango(
                                 rangoProm
                               )}`}
                             >
                               {resumen.promedioExacto !== null
-                                ? `Exacto: ${resumen.promedioExacto.toFixed(2)} (${resumen.contenidosEvaluados}/${resumen.totalContenidos})`
-                                : `0/${resumen.totalContenidos} con nota`}
+                                ? resumen.promedioExacto.toFixed(2)
+                                : "—"}
                             </span>
-                          </div>
-                        </td>
+                          </td>
+                        )}
                       </tr>
                     );
                   })}
@@ -982,7 +1182,17 @@ export function CalificacionesClient({
           <div className="space-y-4 md:hidden">
             {grilla.alumnos.map((al) => {
               const resumen = cuatrimestre === 1 ? al.resumenC1 : al.resumenC2;
-              const rangoFinal = obtenerRangoColorCalificacion(resumen.notaFinal);
+              const califKey = `m:${al.alumnoId}:C${cuatrimestre}`;
+              const califVal =
+                califKey in califDraft
+                  ? califDraft[califKey]
+                  : formatCalificacionInput(resumen.calificacion);
+              const rangoCalifInput = obtenerRangoColorCalificacion(
+                parseNotaInput(califVal)
+              );
+              const rangoIntermedio = obtenerRangoColorIntermedio(
+                resumen.intermedio
+              );
               const rangoProm = obtenerRangoColorCalificacion(
                 resumen.promedioExacto
               );
@@ -995,85 +1205,152 @@ export function CalificacionesClient({
                     <h3 className="font-semibold text-[#0F172A]">
                       {al.apellido}, {al.nombre}
                     </h3>
-                    <div className="flex items-center gap-1.5">
+                  </div>
+
+                  {contenidosActuales.length > 0 && (
+                    <div className="space-y-2">
+                      {contenidosActuales.map((c) => {
+                        const key = `m:${al.alumnoId}:${c.id}`;
+                        const notaActual = al.notasPorContenido[c.id];
+                        const val =
+                          key in notaDraft
+                            ? notaDraft[key]
+                            : notaActual !== undefined
+                              ? notaActual.toFixed(2)
+                              : "";
+                        const rangoInput = obtenerRangoColorCalificacion(
+                          parseNotaInput(val)
+                        );
+                        return (
+                          <div
+                            key={c.id}
+                            className="flex items-center justify-between gap-2 rounded-lg border border-[#E2E8F0] bg-brand-bg px-3 py-2"
+                          >
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold text-[#0F172A] truncate">
+                                {c.nombre}
+                              </p>
+                              <p className="text-[11px] text-[#475569] tabular-nums">
+                                {formatFechaCorta(c.fechaIso)} · U.{c.unidadRomano} ·{" "}
+                                {c.tipoActividadNombre} · {c.napCodigo}
+                              </p>
+                            </div>
+                            <input
+                              type="number"
+                              step="0.25"
+                              min={1}
+                              max={10}
+                              aria-label={`Nota mobile ${al.apellido} ${c.nombre}`}
+                              data-grade-color={rangoInput.toLowerCase()}
+                              value={val}
+                              onChange={(e) =>
+                                setNotaDraft((prev) => ({
+                                  ...prev,
+                                  [key]: e.target.value,
+                                }))
+                              }
+                              onBlur={() =>
+                                handleGuardarNota(al.alumnoId, c.id, val)
+                              }
+                              onKeyDown={(e) => {
+                                if (e.key === "Enter") e.currentTarget.blur();
+                              }}
+                              placeholder="1..10"
+                              className={`w-20 shrink-0 rounded-md border px-2 py-1 text-center text-xs tabular-nums focus:border-brand-primary focus:outline-none ${inputClassesPorRango(
+                                rangoInput
+                              )}`}
+                            />
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Resumen en orden: Calificación C#, Intermedio y Promedio (ocultable) */}
+                  <div
+                    className={`grid gap-2 border-t border-[#E2E8F0] pt-2.5 ${
+                      mostrarPromedio ? "grid-cols-3" : "grid-cols-2"
+                    }`}
+                  >
+                    <div className="flex flex-col items-center gap-1 rounded-lg border border-[#E2E8F0] bg-brand-bg/70 px-2 py-2">
+                      <span className="text-[11px] font-medium text-[#475569]">
+                        Calificación C{cuatrimestre}
+                      </span>
+                      <input
+                        type="number"
+                        step="0.25"
+                        min={0}
+                        max={10}
+                        aria-label={`Calificación mobile C${cuatrimestre} ${al.apellido} ${al.nombre}`}
+                        data-testid={`mobile-calificacion-cuatrimestre-${al.alumnoId}-C${cuatrimestre}`}
+                        data-grade-color={rangoCalifInput.toLowerCase()}
+                        data-is-manual={resumen.esManual ? "true" : "false"}
+                        value={califVal}
+                        onChange={(e) =>
+                          setCalifDraft((prev) => ({
+                            ...prev,
+                            [califKey]: e.target.value,
+                          }))
+                        }
+                        onBlur={() =>
+                          handleGuardarCalificacionCuatrimestre(
+                            al.alumnoId,
+                            cuatrimestre,
+                            califKey,
+                            resumen
+                          )
+                        }
+                        onKeyDown={(e) => {
+                          if (e.key === "Enter") {
+                            e.currentTarget.blur();
+                          } else if (e.key === "Escape") {
+                            setCalifDraft((prev) => {
+                              const next = { ...prev };
+                              delete next[califKey];
+                              return next;
+                            });
+                          }
+                        }}
+                        placeholder="—"
+                        className={`w-20 rounded-md border px-2 py-1 text-center text-xs tabular-nums focus:border-brand-primary focus:outline-none ${inputClassesPorRango(
+                          rangoCalifInput
+                        )}`}
+                      />
+                    </div>
+
+                    <div className="flex flex-col items-center justify-center gap-1 rounded-lg border border-[#E2E8F0] bg-brand-bg/70 px-2 py-2">
+                      <span className="text-[11px] font-medium text-[#475569]">
+                        Intermedio
+                      </span>
                       <span
-                        data-testid={`mobile-nota-final-${al.alumnoId}-C${cuatrimestre}`}
-                        data-grade-color={rangoFinal.toLowerCase()}
-                        className={`text-sm font-bold tabular-nums ${textClassNotaFinal(
-                          rangoFinal
+                        data-testid={`mobile-intermedio-${al.alumnoId}-C${cuatrimestre}`}
+                        data-grade-color={rangoIntermedio.toLowerCase()}
+                        className={`text-sm tracking-wide ${textClassValorRango(
+                          rangoIntermedio
                         )}`}
                       >
-                        {resumen.notaFinal !== null ? resumen.notaFinal : "—"}
+                        {resumen.intermedio || "—"}
                       </span>
-                      <StatusBadge estado={resumen.estado} />
                     </div>
-                  </div>
-                  <p
-                    data-testid={`mobile-promedio-exacto-${al.alumnoId}-C${cuatrimestre}`}
-                    data-grade-color={rangoProm.toLowerCase()}
-                    className={`text-xs tabular-nums ${textClassPromedio(
-                      rangoProm
-                    )}`}
-                  >
-                    {resumen.promedioExacto !== null
-                      ? `Promedio exacto: ${resumen.promedioExacto.toFixed(2)} (${resumen.contenidosEvaluados}/${resumen.totalContenidos})`
-                      : `0/${resumen.totalContenidos} contenidos con nota`}
-                  </p>
-                  <div className="space-y-2">
-                    {contenidosActuales.map((c) => {
-                      const key = `m:${al.alumnoId}:${c.id}`;
-                      const notaActual = al.notasPorContenido[c.id];
-                      const val =
-                        key in notaDraft
-                          ? notaDraft[key]
-                          : notaActual !== undefined
-                            ? notaActual.toFixed(2)
-                            : "";
-                      const rangoInput = obtenerRangoColorCalificacion(
-                        parseNotaInput(val)
-                      );
-                      return (
-                        <div
-                          key={c.id}
-                          className="flex items-center justify-between gap-2 rounded-lg border border-[#E2E8F0] bg-brand-bg px-3 py-2"
+
+                    {mostrarPromedio && (
+                      <div className="flex flex-col items-center justify-center gap-1 rounded-lg border border-[#E2E8F0] bg-brand-bg/70 px-2 py-2">
+                        <span className="text-[11px] font-medium text-[#475569]">
+                          Promedio
+                        </span>
+                        <span
+                          data-testid={`mobile-promedio-exacto-${al.alumnoId}-C${cuatrimestre}`}
+                          data-grade-color={rangoProm.toLowerCase()}
+                          className={`text-sm tabular-nums ${textClassValorRango(
+                            rangoProm
+                          )}`}
                         >
-                          <div className="min-w-0">
-                            <p className="text-xs font-semibold text-[#0F172A] truncate">
-                              {c.nombre}
-                            </p>
-                            <p className="text-[11px] text-[#475569] tabular-nums">
-                              {formatFechaCorta(c.fechaIso)} · U.{c.unidadRomano} ·{" "}
-                              {c.tipoActividadNombre} · {c.napCodigo}
-                            </p>
-                          </div>
-                          <input
-                            type="number"
-                            step="0.25"
-                            min={1}
-                            max={10}
-                            aria-label={`Nota mobile ${al.apellido} ${c.nombre}`}
-                            data-grade-color={rangoInput.toLowerCase()}
-                            value={val}
-                            onChange={(e) =>
-                              setNotaDraft((prev) => ({
-                                ...prev,
-                                [key]: e.target.value,
-                              }))
-                            }
-                            onBlur={() =>
-                              handleGuardarNota(al.alumnoId, c.id, val)
-                            }
-                            onKeyDown={(e) => {
-                              if (e.key === "Enter") e.currentTarget.blur();
-                            }}
-                            placeholder="1..10"
-                            className={`w-20 shrink-0 rounded-md border px-2 py-1 text-center text-xs tabular-nums focus:border-brand-primary focus:outline-none ${inputClassesPorRango(
-                              rangoInput
-                            )}`}
-                          />
-                        </div>
-                      );
-                    })}
+                          {resumen.promedioExacto !== null
+                            ? resumen.promedioExacto.toFixed(2)
+                            : "—"}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </div>
               );

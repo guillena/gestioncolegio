@@ -8,24 +8,24 @@ test.describe("Cuaderno de Notas por curso (TipTap + autoguardado + aislamiento)
     test.setTimeout(60000);
     const tag = `${Date.now()}_${test.info().project.name}`;
 
-    // 1. Ingresar como admin e ir desde Inicio (/) en 1 clic a Notas del curso semilla
+    // 1. Ingresar como admin e ir a la pestaña Notas del curso semilla
     await loginAsAdmin(page);
-    await page.goto("/");
+    await page.goto("/cursos");
 
     const cursoRow = page
-      .getByTestId("tus-cursos")
-      .locator("article", { hasText: "2do 2da — Geografía" })
+      .locator("article", { hasText: "EES N.º 12" })
+      .filter({ hasText: "2do 2da — Geografía" })
       .first();
-    await expect(cursoRow.getByRole("link", { name: "Notas" })).toBeVisible();
-    await cursoRow.getByRole("link", { name: "Notas" }).click();
+    await cursoRow.getByRole("link").click();
+    await expect(page).toHaveURL(/\/cursos\/([^/]+)\/asistencias$/, { timeout: 15000 });
+
+    const navCurso = page.getByRole("navigation", { name: "Secciones del curso" });
+    await expect(navCurso.getByRole("link", { name: "Notas", exact: true })).toBeVisible();
+    await navCurso.getByRole("link", { name: "Notas", exact: true }).click();
 
     await expect(page).toHaveURL(/\/cursos\/([^/]+)\/notas$/, { timeout: 15000 });
     const match = page.url().match(/\/cursos\/([^/]+)\/notas$/);
     const adminCursoId = match![1];
-
-    // Verificar que la 4.ª pestaña "Notas" está activa en CursoHeader
-    const navCurso = page.getByRole("navigation", { name: "Secciones del curso" });
-    await expect(navCurso.getByRole("link", { name: "Notas", exact: true })).toBeVisible();
 
     // 2. Esperar a que cargue el editor TipTap y limpiar el contenido previo
     const editor = page.getByTestId("notas-editor");

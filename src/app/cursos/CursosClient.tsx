@@ -299,7 +299,7 @@ export function CursosClient({
                     {tituloCurso}
                   </h3>
                   <p className="mt-1 truncate text-xs text-[#475569] tabular-nums">
-                    {curso.institucion.nombre} · Ciclo {curso.cicloLectivo.anio}
+                    Ciclo {curso.cicloLectivo.anio} · {curso.institucion.nombre}
                   </p>
                 </Link>
 

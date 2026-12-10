@@ -4,17 +4,17 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  Building2,
-  CalendarRange,
-  GraduationCap,
+  CalendarCheck2,
+  ClipboardCheck,
+  FileText,
   LayoutDashboard,
   Loader2,
   LogOut,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  Settings,
   UserCircle,
-  Users,
   X,
 } from "lucide-react";
 import { BrandLogo } from "@/components/BrandLogo";
@@ -23,10 +23,10 @@ const STORAGE_KEY = "gestion_colegio_sidebar_collapsed";
 
 const navItems = [
   { href: "/", label: "Inicio", icon: LayoutDashboard },
-  { href: "/colegios", label: "Colegios", icon: Building2 },
-  { href: "/ciclos", label: "Ciclos Lectivos", icon: CalendarRange },
-  { href: "/cursos", label: "Cursos", icon: GraduationCap },
-  { href: "/docentes", label: "Docentes", icon: Users },
+  { href: "/asistencias", label: "Asistencias", icon: CalendarCheck2 },
+  { href: "/calificaciones", label: "Calificaciones", icon: ClipboardCheck },
+  { href: "/informe-final", label: "Informe Final", icon: FileText },
+  { href: "/configuracion", label: "Configuración", icon: Settings },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -116,8 +116,37 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     }
   };
 
-  const isActive = (href: string) =>
-    href === "/" ? pathname === "/" : pathname.startsWith(href);
+  const isActive = (href: string) => {
+    if (href === "/") return pathname === "/";
+    if (href === "/asistencias") {
+      return (
+        pathname === "/asistencias" ||
+        /^\/cursos\/[^/]+\/(asistencias|ausencias)(\/|$)/.test(pathname)
+      );
+    }
+    if (href === "/calificaciones") {
+      return (
+        pathname === "/calificaciones" ||
+        /^\/cursos\/[^/]+\/calificaciones(\/|$)/.test(pathname)
+      );
+    }
+    if (href === "/informe-final") {
+      return (
+        pathname === "/informe-final" ||
+        /^\/cursos\/[^/]+\/informe-final(\/|$)/.test(pathname)
+      );
+    }
+    if (href === "/configuracion") {
+      return (
+        pathname.startsWith("/configuracion") ||
+        pathname === "/cursos" ||
+        pathname.startsWith("/colegios") ||
+        pathname.startsWith("/ciclos") ||
+        pathname.startsWith("/docentes")
+      );
+    }
+    return pathname.startsWith(href);
+  };
 
   return (
     <div

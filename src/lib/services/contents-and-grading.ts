@@ -12,6 +12,7 @@ import {
 } from "@/lib/domain/ciclo-lectivo";
 import { aNumeroRomano } from "@/lib/domain/romanos";
 import {
+  calificacionCuatrimestreManualSchema,
   calificacionSchema,
   contenidoSchema,
   napSchema,
@@ -32,6 +33,14 @@ export const TIPOS_ACTIVIDAD_POR_DEFECTO = [
   "Evaluación",
   "Otros",
 ] as const;
+
+function buildClearManualCuatrimestreData(
+  cuatrimestre: CuatrimestreDeducido
+): Prisma.InformeFinalAlumnoUpdateManyMutationInput | null {
+  if (cuatrimestre === 1) return { califC1Manual: null };
+  if (cuatrimestre === 2) return { califC2Manual: null };
+  return null;
+}
 
 export async function listarTiposActividad() {
   let existentes = await prisma.tipoActividad.findMany();
@@ -113,20 +122,39 @@ export async function crearNapCurso(usuarioId: string, input: unknown) {
 export async function crearContenido(usuarioId: string, input: unknown) {
   const data = contenidoSchema.parse(input);
   await assertCursoOwnership(data.cursoId, usuarioId);
-  return prisma.contenido.create({
-    data: {
-      cursoId: data.cursoId,
-      nombre: data.nombre,
-      fecha: parseUtcDate(data.fecha),
-      unidadId: data.unidadId,
-      tipoActividadId: data.tipoActividadId,
-      napId: data.napId,
-    },
-    include: {
-      unidad: true,
-      tipoActividad: true,
-      nap: true,
-    },
+
+  const curso = await prisma.curso.findUnique({
+    where: { id: data.cursoId },
+    select: { cicloLectivo: true },
+  });
+  const cuat = curso ? deducirCuatrimestre(data.fecha, curso.cicloLectivo) : null;
+  const clearData = buildClearManualCuatrimestreData(cuat);
+
+  return prisma.$transaction(async (tx) => {
+    const creado = await tx.contenido.create({
+      data: {
+        cursoId: data.cursoId,
+        nombre: data.nombre,
+        fecha: parseUtcDate(data.fecha),
+        unidadId: data.unidadId,
+        tipoActividadId: data.tipoActividadId,
+        napId: data.napId,
+      },
+      include: {
+        unidad: true,
+        tipoActividad: true,
+        nap: true,
+      },
+    });
+
+    if (clearData) {
+      await tx.informeFinalAlumno.updateMany({
+        where: { alumno: { cursoId: data.cursoId } },
+        data: clearData,
+      });
+    }
+
+    return creado;
   });
 }
 
@@ -140,7 +168,14 @@ export async function actualizarContenido(
   await assertCursoOwnership(data.cursoId, usuarioId);
 
   const [existente, unidad, nap] = await Promise.all([
-    prisma.contenido.findUnique({ where: { id }, select: { cursoId: true } }),
+    prisma.contenido.findUnique({
+      where: { id },
+      select: {
+        cursoId: true,
+        fecha: true,
+        curso: { select: { cicloLectivo: true } },
+      },
+    }),
     prisma.unidad.findFirst({
       where: { id: data.unidadId, cursoId: data.cursoId },
       select: { id: true },
@@ -157,45 +192,121 @@ export async function actualizarContenido(
     );
   }
 
-  return prisma.contenido.update({
-    where: { id },
-    data: {
-      nombre: data.nombre,
-      fecha: parseUtcDate(data.fecha),
-      unidadId: data.unidadId,
-      tipoActividadId: data.tipoActividadId,
-      napId: data.napId,
-    },
-    include: {
-      unidad: true,
-      tipoActividad: true,
-      nap: true,
-    },
+  const cuatAnterior = deducirCuatrimestre(
+    existente.fecha,
+    existente.curso.cicloLectivo
+  );
+  const cuatNuevo = deducirCuatrimestre(data.fecha, existente.curso.cicloLectivo);
+
+  return prisma.$transaction(async (tx) => {
+    const actualizado = await tx.contenido.update({
+      where: { id },
+      data: {
+        nombre: data.nombre,
+        fecha: parseUtcDate(data.fecha),
+        unidadId: data.unidadId,
+        tipoActividadId: data.tipoActividadId,
+        napId: data.napId,
+      },
+      include: {
+        unidad: true,
+        tipoActividad: true,
+        nap: true,
+      },
+    });
+
+    if (cuatAnterior !== cuatNuevo) {
+      const clearAnterior = buildClearManualCuatrimestreData(cuatAnterior);
+      const clearNuevo = buildClearManualCuatrimestreData(cuatNuevo);
+      if (clearAnterior) {
+        await tx.informeFinalAlumno.updateMany({
+          where: { alumno: { cursoId: data.cursoId } },
+          data: clearAnterior,
+        });
+      }
+      if (clearNuevo) {
+        await tx.informeFinalAlumno.updateMany({
+          where: { alumno: { cursoId: data.cursoId } },
+          data: clearNuevo,
+        });
+      }
+    }
+
+    return actualizado;
   });
 }
 
 export async function eliminarContenido(usuarioId: string, id: string) {
   await assertContenidoOwnership(id, usuarioId);
-  return prisma.contenido.delete({ where: { id } });
+  const existente = await prisma.contenido.findUnique({
+    where: { id },
+    select: {
+      cursoId: true,
+      fecha: true,
+      curso: { select: { cicloLectivo: true } },
+    },
+  });
+
+  return prisma.$transaction(async (tx) => {
+    const eliminado = await tx.contenido.delete({ where: { id } });
+    if (existente) {
+      const cuat = deducirCuatrimestre(
+        existente.fecha,
+        existente.curso.cicloLectivo
+      );
+      const clearData = buildClearManualCuatrimestreData(cuat);
+      if (clearData) {
+        await tx.informeFinalAlumno.updateMany({
+          where: { alumno: { cursoId: existente.cursoId } },
+          data: clearData,
+        });
+      }
+    }
+    return eliminado;
+  });
 }
 
 export async function registrarCalificacion(usuarioId: string, input: unknown) {
   const data = calificacionSchema.parse(input);
   await assertAlumnoOwnership(data.alumnoId, usuarioId);
   await assertContenidoOwnership(data.contenidoId, usuarioId);
-  return prisma.calificacion.upsert({
-    where: {
-      alumnoId_contenidoId: {
+
+  const contenido = await prisma.contenido.findUnique({
+    where: { id: data.contenidoId },
+    select: {
+      fecha: true,
+      curso: { select: { cicloLectivo: true } },
+    },
+  });
+  const cuat = contenido
+    ? deducirCuatrimestre(contenido.fecha, contenido.curso.cicloLectivo)
+    : null;
+  const clearData = buildClearManualCuatrimestreData(cuat);
+
+  return prisma.$transaction(async (tx) => {
+    const calif = await tx.calificacion.upsert({
+      where: {
+        alumnoId_contenidoId: {
+          alumnoId: data.alumnoId,
+          contenidoId: data.contenidoId,
+        },
+      },
+      update: { nota: data.nota },
+      create: {
         alumnoId: data.alumnoId,
         contenidoId: data.contenidoId,
+        nota: data.nota,
       },
-    },
-    update: { nota: data.nota },
-    create: {
-      alumnoId: data.alumnoId,
-      contenidoId: data.contenidoId,
-      nota: data.nota,
-    },
+    });
+
+    if (clearData) {
+      await tx.informeFinalAlumno.updateMany({
+        where: { alumnoId: data.alumnoId },
+        data: clearData,
+      });
+    }
+
+    return calif;
   });
 }
 
@@ -206,8 +317,54 @@ export async function eliminarCalificacion(
 ) {
   await assertAlumnoOwnership(alumnoId, usuarioId);
   await assertContenidoOwnership(contenidoId, usuarioId);
-  return prisma.calificacion.deleteMany({
-    where: { alumnoId, contenidoId },
+
+  const contenido = await prisma.contenido.findUnique({
+    where: { id: contenidoId },
+    select: {
+      fecha: true,
+      curso: { select: { cicloLectivo: true } },
+    },
+  });
+  const cuat = contenido
+    ? deducirCuatrimestre(contenido.fecha, contenido.curso.cicloLectivo)
+    : null;
+  const clearData = buildClearManualCuatrimestreData(cuat);
+
+  return prisma.$transaction(async (tx) => {
+    const res = await tx.calificacion.deleteMany({
+      where: { alumnoId, contenidoId },
+    });
+
+    if (clearData) {
+      await tx.informeFinalAlumno.updateMany({
+        where: { alumnoId },
+        data: clearData,
+      });
+    }
+
+    return res;
+  });
+}
+
+export async function guardarCalificacionCuatrimestreManual(
+  usuarioId: string,
+  input: unknown
+) {
+  const data = calificacionCuatrimestreManualSchema.parse(input);
+  await assertAlumnoOwnership(data.alumnoId, usuarioId);
+
+  const patch =
+    data.cuatrimestre === 1
+      ? { califC1Manual: data.nota }
+      : { califC2Manual: data.nota };
+
+  return prisma.informeFinalAlumno.upsert({
+    where: { alumnoId: data.alumnoId },
+    update: patch,
+    create: {
+      alumnoId: data.alumnoId,
+      ...patch,
+    },
   });
 }
 
@@ -253,6 +410,9 @@ export async function obtenerGrillaCalificaciones(
       alumnos: {
         where: { archivadoAt: null },
         orderBy: [{ apellido: "asc" }, { nombre: "asc" }],
+        include: {
+          informeFinal: true,
+        },
       },
       contenidos: {
         orderBy: [{ fecha: "asc" }, { createdAt: "asc" }],
@@ -318,8 +478,16 @@ export async function obtenerGrillaCalificaciones(
       apellido: al.apellido,
       nombre: al.nombre,
       notasPorContenido,
-      resumenC1: calcularPromedioCuatrimestre(contenidosC1.length, notasC1),
-      resumenC2: calcularPromedioCuatrimestre(contenidosC2.length, notasC2),
+      resumenC1: calcularPromedioCuatrimestre(
+        contenidosC1.length,
+        notasC1,
+        al.informeFinal?.califC1Manual ?? null
+      ),
+      resumenC2: calcularPromedioCuatrimestre(
+        contenidosC2.length,
+        notasC2,
+        al.informeFinal?.califC2Manual ?? null
+      ),
     };
   });
 

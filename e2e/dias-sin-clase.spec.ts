@@ -21,10 +21,11 @@ test.describe("Días sin clase y motivos (ausencia docente, feriado, etc.)", () 
     await cursoSeed.getByRole("link").click();
     await expect(page).toHaveURL(/\/asistencias$/, { timeout: 15000 });
 
-    // Estado inicial: 18 clases en C1
+    // Estado inicial: 18 clases en C1; desplegar todas las fechas para operar sobre 2026-03-03
     await expect(
       page.getByRole("button", { name: /1\.º Cuatrimestre \(18 clases\)/ })
     ).toBeVisible();
+    await page.getByTestId("toggle-todas-fechas").click();
 
     // Asegurar que Gómez, María tenga "A" en 2026-03-03 antes de marcar sin clase
     const celdaGomez = isMobile
@@ -34,7 +35,17 @@ test.describe("Días sin clase y motivos (ausencia docente, feriado, etc.)", () 
     const textoInicial = (await celdaGomez.innerText()).trim();
     const marcamosA = !textoInicial.endsWith("A");
     if (marcamosA) {
-      await celdaGomez.click();
+      for (let intentos = 0; intentos < 4; intentos++) {
+        const txt = (await celdaGomez.innerText()).trim();
+        if (txt.endsWith("A")) break;
+        const siguiente = txt.endsWith("J")
+          ? "T"
+          : txt.endsWith("T")
+            ? "·"
+            : "A";
+        await celdaGomez.click();
+        await expect(celdaGomez).toContainText(siguiente);
+      }
       await expect(celdaGomez).toContainText("A");
     }
 
@@ -70,13 +81,15 @@ test.describe("Días sin clase y motivos (ausencia docente, feriado, etc.)", () 
     }
 
     // Verificar impacto en Informe Final (clases efectivas sugeridas pasan de 36 a 35)
-    await page.getByRole("link", { name: "Informe Final", exact: true }).click();
+    const navCurso = page.getByRole("navigation", { name: "Secciones del curso" });
+    await navCurso.getByRole("link", { name: "Informe Final", exact: true }).click();
     await expect(page).toHaveURL(/\/informe-final$/, { timeout: 15000 });
     await expect(page.getByText(/sugerido:\s*35/i)).toBeVisible();
 
-    // Volver a Ausencias y restaurar la clase
-    await page.getByRole("link", { name: "Asistencias", exact: true }).click();
+    // Volver a Ausencias, desplegar todas las fechas y restaurar la clase
+    await navCurso.getByRole("link", { name: "Asistencias", exact: true }).click();
     await expect(page).toHaveURL(/\/asistencias$/, { timeout: 15000 });
+    await page.getByTestId("toggle-todas-fechas").click();
 
     if (isMobile) {
       await page.getByRole("button", { name: "Días sin clase" }).click();
@@ -99,7 +112,9 @@ test.describe("Días sin clase y motivos (ausencia docente, feriado, etc.)", () 
     // Limpiar la ausencia si la marcamos nosotros (A -> J -> T -> Presente)
     if (marcamosA) {
       await celdaGomez.click();
+      await expect(celdaGomez).toContainText("J");
       await celdaGomez.click();
+      await expect(celdaGomez).toContainText("T");
       await celdaGomez.click();
       await expect(celdaGomez).toContainText("·");
     }

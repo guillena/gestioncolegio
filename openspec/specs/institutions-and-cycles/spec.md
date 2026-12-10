@@ -87,7 +87,11 @@ El sistema SHALL permitir eliminar un colegio o un ciclo lectivo que no tenga cu
 - **THEN** el sistema rechaza el borrado e informa que no se puede eliminar porque posee cursos vinculados
 
 ### Requirement: Edición y eliminación de docentes
-El sistema SHALL permitir editar apellido, nombre, correo (único) y legajo de un docente existente, así como eliminarlo manteniendo sus cursos intactos con docente `"Sin asignar"`.
+El sistema SHALL permitir dar de alta y editar apellido, nombre y correo (único) de un docente sin solicitar ni almacenar número de legajo, así como eliminarlo manteniendo sus cursos intactos con docente `"Sin asignar"`.
+
+#### Scenario: Alta y edición de un docente sin legajo
+- **WHEN** el usuario abre el modal de creación o edición de docente en `/docentes`
+- **THEN** el formulario solicita únicamente apellido, nombre y correo opcional (sin campo de legajo) y guarda los datos correctamente
 
 #### Scenario: Edición y eliminación de un docente
 - **WHEN** el usuario edita el nombre de un docente y luego elimina otro docente desde `/docentes`
@@ -110,3 +114,14 @@ El sistema SHALL presentar el campo **Año escolar** del formulario de creación
 #### Scenario: Selección y edición del año escolar con símbolo de grado
 - **WHEN** un usuario crea un curso eligiendo **`3°`** en **Año escolar** y luego edita ese curso cambiándolo a **`7°`**
 - **THEN** el sistema guarda primero **`3°`** y tras la edición actualiza la tarjeta y encabezado del curso a **`7°`**
+
+### Requirement: Preselección de docente único al crear un curso
+El sistema SHALL preseleccionar automáticamente al único docente del usuario en el selector `"Docente"` al abrir el modal de creación de un nuevo curso en `/cursos`.
+
+#### Scenario: Preselección automática cuando el usuario posee un único docente
+- **WHEN** el usuario posee exactamente un docente registrado y abre el modal **Nuevo curso** en `/cursos`
+- **THEN** el selector `"Docente"` aparece preseleccionado con ese docente, permitiendo igualmente cambiarlo a `"Sin asignar"` antes de guardar
+
+#### Scenario: Sin preselección automática cuando hay cero o múltiples docentes
+- **WHEN** el usuario posee cero o más de un docente registrado y abre el modal **Nuevo curso** en `/cursos`
+- **THEN** el selector `"Docente"` permanece en `"Sin asignar"` por defecto

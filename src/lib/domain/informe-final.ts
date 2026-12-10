@@ -1,6 +1,10 @@
-import { NOTA_APROBACION } from "@/lib/domain/calificaciones";
+import {
+  NOTA_APROBACION,
+  obtenerValoracionIntermedia,
+  type ValoracionIntermedia,
+} from "@/lib/domain/calificaciones";
 
-export type ValoracionIntermedia = "TEA" | "TEP" | "";
+export type { ValoracionIntermedia };
 
 export interface DatosCierreAlumno {
   intenC1: number | null;
@@ -39,8 +43,7 @@ export interface FilaInformeFinalCalculada {
 }
 
 export function valoracionIntermedia(notaCuat: number | null): ValoracionIntermedia {
-  if (notaCuat === null) return "";
-  return notaCuat >= NOTA_APROBACION ? "TEA" : "TEP";
+  return obtenerValoracionIntermedia(notaCuat);
 }
 
 export function formatearNotaInforme(nota: number | null): string {

@@ -61,6 +61,34 @@ export function deducirCuatrimestre(
   return null;
 }
 
+export const LIMITE_FECHAS_RESUMIDAS_ASISTENCIA = 4;
+
+export function obtenerHoyArgentinaIso(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "America/Argentina/Buenos_Aires",
+  }).format(now);
+}
+
+/**
+ * Selecciona las fechas visibles en la vista resumida de Asistencias:
+ * - Si existen fechas del cuatrimestre <= hoyIso, devuelve las últimas `limite` (por defecto 4),
+ *   incluyendo fechas que estén marcadas como día sin clase.
+ * - Si el cuatrimestre aún no tiene fechas <= hoyIso (cuatrimestre futuro), devuelve las primeras `limite` fechas.
+ */
+export function seleccionarFechasResumidasAsistencia(
+  fechas: string[],
+  hoyIso: string,
+  limite: number = LIMITE_FECHAS_RESUMIDAS_ASISTENCIA
+): string[] {
+  if (limite <= 0 || fechas.length === 0) return [];
+  const hoy = hoyIso.slice(0, 10);
+  const fechasHastaHoy = fechas.filter((f) => f <= hoy);
+  if (fechasHastaHoy.length > 0) {
+    return fechasHastaHoy.slice(-limite);
+  }
+  return fechas.slice(0, limite);
+}
+
 /**
  * Genera el listado ordenado de fechas ISO (YYYY-MM-DD) dentro de un cuatrimestre
  * que coinciden con los días de semana (1=Lunes..7=Domingo) en que se dicta el curso.

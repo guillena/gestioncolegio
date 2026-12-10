@@ -95,7 +95,10 @@ test.describe("Importación de alumnos desde Excel (.xlsx)", () => {
     ).toBeVisible({ timeout: 10000 });
 
     // Verificar visibilidad y botón Importar alumnos también en Calificaciones
-    await page.getByRole("link", { name: "Calificaciones", exact: true }).click();
+    await page
+      .getByRole("navigation", { name: "Secciones del curso" })
+      .getByRole("link", { name: "Calificaciones", exact: true })
+      .click();
     await expect(page).toHaveURL(/\/calificaciones$/, { timeout: 15000 });
     await expect(
       page.getByRole("button", { name: "Importar alumnos" })

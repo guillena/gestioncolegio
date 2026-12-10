@@ -44,6 +44,7 @@ import {
   guardarInformeFinalAlumno,
 } from "@/lib/services/final-report";
 import { guardarNotasCurso } from "@/lib/services/course-notes";
+import { actualizarPreferenciasNotificaciones } from "@/lib/services/notificaciones-inicio";
 import {
   archivarAlumno,
   eliminarAlumnoArchivado,
@@ -58,6 +59,7 @@ import {
   crearTipoActividad,
   eliminarCalificacion,
   eliminarContenido,
+  guardarCalificacionCuatrimestreManual,
   registrarCalificacion,
 } from "@/lib/services/contents-and-grading";
 
@@ -666,6 +668,27 @@ export async function guardarCalificacionAction(input: {
   }
 }
 
+export async function guardarCalificacionCuatrimestreAction(input: {
+  alumnoId: string;
+  cursoId: string;
+  cuatrimestre: 1 | 2;
+  nota: number | string | null;
+}): Promise<ActionResult> {
+  try {
+    const session = await requireSession();
+    await guardarCalificacionCuatrimestreManual(session.uid, {
+      alumnoId: input.alumnoId,
+      cuatrimestre: input.cuatrimestre,
+      nota: input.nota,
+    });
+    revalidatePath(`/cursos/${input.cursoId}/calificaciones`);
+    revalidatePath(`/cursos/${input.cursoId}/informe-final`);
+    return { ok: true };
+  } catch (err) {
+    return handleError(err);
+  }
+}
+
 export async function actualizarCursoInformeMetaAction(
   cursoId: string,
   input: { preceptor?: string | null; clasesEfectivas?: number | string | null }
@@ -724,5 +747,22 @@ export async function guardarNotasCursoAction(
       notas: string;
       notasUpdatedAtIso: string | null;
     }>;
+  }
+}
+
+export async function actualizarPreferenciasNotificacionesAction(input: {
+  alertaAusenciasActiva: boolean;
+  alertaAusenciasMinimo: number;
+  alertaCalificacionesActiva: boolean;
+  alertaCalificacionesMinimo: number;
+}): Promise<ActionResult> {
+  try {
+    const session = await requireSession();
+    const data = await actualizarPreferenciasNotificaciones(session.uid, input);
+    revalidatePath("/");
+    revalidatePath("/configuracion");
+    return { ok: true, data };
+  } catch (err) {
+    return handleError(err);
   }
 }

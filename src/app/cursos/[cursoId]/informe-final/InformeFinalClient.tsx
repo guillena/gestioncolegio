@@ -294,7 +294,13 @@ export function InformeFinalClient({
                         <td className="sticky left-0 z-10 bg-white px-3 py-2 font-medium text-[#0F172A] border-r border-[#E2E8F0]">
                           {f.apellido.toUpperCase()}, {f.nombre}
                         </td>
-                        <td className="px-2 py-2 text-center border-r border-[#E2E8F0] font-medium">
+                        <td
+                          className={`px-2 py-2 text-center border-r border-[#E2E8F0] ${
+                            f.infInterm1 === "TED"
+                              ? "text-brand-alert-text font-semibold"
+                              : "font-medium"
+                          }`}
+                        >
                           {f.infInterm1 || "—"}
                         </td>
                         <td
@@ -302,9 +308,15 @@ export function InformeFinalClient({
                             f.cuatrim1
                           )}`}
                         >
-                          {formatearNotaInforme(f.cuatrim1) || "—"}
+                          {f.cuatrim1 !== null ? formatearNotaInforme(f.cuatrim1) : "—"}
                         </td>
-                        <td className="px-2 py-2 text-center border-r border-[#E2E8F0] font-medium">
+                        <td
+                          className={`px-2 py-2 text-center border-r border-[#E2E8F0] ${
+                            f.infInterm2 === "TED"
+                              ? "text-brand-alert-text font-semibold"
+                              : "font-medium"
+                          }`}
+                        >
                           {f.infInterm2 || "—"}
                         </td>
                         <td
@@ -312,7 +324,7 @@ export function InformeFinalClient({
                             f.cuatrim2
                           )}`}
                         >
-                          {formatearNotaInforme(f.cuatrim2) || "—"}
+                          {f.cuatrim2 !== null ? formatearNotaInforme(f.cuatrim2) : "—"}
                         </td>
                         <td className="px-1.5 py-1.5 text-center border-r border-[#E2E8F0]">
                           <input
@@ -490,14 +502,14 @@ export function InformeFinalClient({
                     <div className="rounded-lg bg-brand-bg p-2 border border-[#E2E8F0]">
                       <span className="text-[#475569]">1° Cuatrim:</span>{" "}
                       <strong className={redClass(f.cuatrim1)}>
-                        {formatearNotaInforme(f.cuatrim1) || "—"}
+                        {f.cuatrim1 !== null ? formatearNotaInforme(f.cuatrim1) : "—"}
                       </strong>{" "}
                       ({f.infInterm1 || "—"})
                     </div>
                     <div className="rounded-lg bg-brand-bg p-2 border border-[#E2E8F0]">
                       <span className="text-[#475569]">2° Cuatrim:</span>{" "}
                       <strong className={redClass(f.cuatrim2)}>
-                        {formatearNotaInforme(f.cuatrim2) || "—"}
+                        {f.cuatrim2 !== null ? formatearNotaInforme(f.cuatrim2) : "—"}
                       </strong>{" "}
                       ({f.infInterm2 || "—"})
                     </div>

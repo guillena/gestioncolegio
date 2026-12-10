@@ -7,10 +7,13 @@ import {
 import { informeFinalAlumnoSchema } from "@/lib/validations/schemas";
 
 describe("Reglas de dominio del Informe Final", () => {
-  it("calcula TEA si >= 7, TEP si < 7 y vacío si sin nota", () => {
+  it("calcula TED si 0 <= nota < 4, TEP si 4 <= nota < 7, TEA si >= 7 y vacío si sin nota", () => {
+    expect(valoracionIntermedia(0)).toBe("TED");
+    expect(valoracionIntermedia(3.75)).toBe("TED");
+    expect(valoracionIntermedia(4)).toBe("TEP");
+    expect(valoracionIntermedia(6)).toBe("TEP");
     expect(valoracionIntermedia(7)).toBe("TEA");
     expect(valoracionIntermedia(9)).toBe("TEA");
-    expect(valoracionIntermedia(6)).toBe("TEP");
     expect(valoracionIntermedia(null)).toBe("");
   });
 

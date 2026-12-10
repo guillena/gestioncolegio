@@ -18,7 +18,7 @@ El sistema SHALL permitir registrar y consultar cursos compuestos por un año es
 - **THEN** el sistema rechaza la operación e informa que el curso ya está registrado para ese año lectivo
 
 ### Requirement: Gestión de docentes
-El sistema SHALL permitir dar de alta, editar y listar docentes con su nombre, apellido y correo o legajo institucional, y vincularlos como responsables de uno o más cursos.
+El sistema SHALL permitir dar de alta, editar y listar docentes con su nombre, apellido y correo electrónico opcional, y vincularlos como responsables de uno o más cursos.
 
 #### Scenario: Asignación de docente a un curso
 - **WHEN** el usuario selecciona un docente existente y lo asocia a un curso

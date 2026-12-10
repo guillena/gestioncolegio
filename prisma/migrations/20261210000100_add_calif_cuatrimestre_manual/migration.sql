@@ -1,0 +1,4 @@
+-- AlterTable
+ALTER TABLE "InformeFinalAlumno"
+ADD COLUMN "califC1Manual" DOUBLE PRECISION,
+ADD COLUMN "califC2Manual" DOUBLE PRECISION;

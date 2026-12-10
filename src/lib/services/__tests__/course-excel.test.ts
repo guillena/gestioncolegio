@@ -165,7 +165,7 @@ describe("Servicio course-excel", () => {
       asistHeader.indexOf("Aus. C1")
     );
 
-    // Hoja 3: Calificaciones con C1 a la izquierda y C2 a la derecha sin repetir alumnos
+    // Hoja 3: Calificaciones con C1 a la izquierda y C2 a la derecha en orden Calificación, Intermedio y Promedio
     const wsCalif = wb.getWorksheet("Calificaciones")!;
     const califRows = wsCalif.getSheetValues();
     const califText = JSON.stringify(califRows);
@@ -173,17 +173,25 @@ describe("Servicio course-excel", () => {
     expect(califText).toContain("2.º Cuatrimestre");
     expect(califText).toContain("TP Célula");
     expect(califText).toContain("TP Genética");
-    expect(califText).toContain("Aprobado");
+    expect(califText).toContain("TEA");
     // El alumno aparece una sola vez en la hoja (fila única para C1 + C2)
     const califStudentRows = califRows.filter(
       (r) => Array.isArray(r) && r[1] === "Pérez, Lucía"
     );
     expect(califStudentRows).toHaveLength(1);
     const califHeader = califRows[4] as unknown[];
-    expect(califHeader.indexOf("Final C1")).toBeGreaterThan(1);
-    expect(califHeader.indexOf("Final C2")).toBeGreaterThan(
-      califHeader.indexOf("Final C1")
-    );
+    const idxCalifC1 = califHeader.indexOf("Calificación C1");
+    const idxIntermC1 = califHeader.indexOf("Intermedio C1");
+    const idxPromC1 = califHeader.indexOf("Promedio C1");
+    const idxCalifC2 = califHeader.indexOf("Calificación C2");
+    const idxIntermC2 = califHeader.indexOf("Intermedio C2");
+    const idxPromC2 = califHeader.indexOf("Promedio C2");
+    expect(idxCalifC1).toBeGreaterThan(1);
+    expect(idxIntermC1).toBe(idxCalifC1 + 1);
+    expect(idxPromC1).toBe(idxIntermC1 + 1);
+    expect(idxCalifC2).toBeGreaterThan(idxPromC1);
+    expect(idxIntermC2).toBe(idxCalifC2 + 1);
+    expect(idxPromC2).toBe(idxIntermC2 + 1);
   });
 
   it("aplica colores por rango en la hoja Calificaciones (rojo < 4, verde 4 a < 7, azul 7 a 10 y neutro vacío)", async () => {
@@ -285,27 +293,41 @@ describe("Servicio course-excel", () => {
       return found!;
     };
 
-    // Col 2 = Parcial C1, Col 3 = Prom. C1, Col 4 = Final C1, Col 6 = Parcial C2 (vacía)
+    // Col 2 = Parcial C1 (con fecha 10/05), Col 3 = Calificación C1, Col 4 = Intermedio C1, Col 5 = Promedio C1, Col 6 = Parcial C2 (con fecha 10/09)
+    const headerRowCalif = wsCalif.getRow(4);
+    expect(String(headerRowCalif.getCell(2).value)).toContain("Parcial C1");
+    expect(String(headerRowCalif.getCell(2).value)).toContain("10/05");
+    expect(String(headerRowCalif.getCell(6).value)).toContain("Parcial C2");
+    expect(String(headerRowCalif.getCell(6).value)).toContain("10/09");
+
     const rowRojo = findRowByCol(wsCalif, 1, "Álvarez, Rojo");
+    expect(rowRojo.getCell(4).value).toBe("TED");
     expect(rowRojo.getCell(2).font?.color?.argb).toBe("FFDC2626");
     expect(rowRojo.getCell(3).font?.color?.argb).toBe("FFDC2626");
     expect(rowRojo.getCell(4).font?.color?.argb).toBe("FFDC2626");
+    expect(rowRojo.getCell(5).font?.color?.argb).toBe("FFDC2626");
     expect(rowRojo.getCell(6).font?.color?.argb).toBe("FF0F172A");
 
     const rowVerde = findRowByCol(wsCalif, 1, "Benítez, Verde");
+    expect(rowVerde.getCell(4).value).toBe("TEP");
     expect(rowVerde.getCell(2).font?.color?.argb).toBe("FF2F5D0A");
     expect(rowVerde.getCell(3).font?.color?.argb).toBe("FF2F5D0A");
     expect(rowVerde.getCell(4).font?.color?.argb).toBe("FF2F5D0A");
+    expect(rowVerde.getCell(5).font?.color?.argb).toBe("FF2F5D0A");
 
     const rowAzul = findRowByCol(wsCalif, 1, "Castro, Azul");
+    expect(rowAzul.getCell(4).value).toBe("TEA");
     expect(rowAzul.getCell(2).font?.color?.argb).toBe("FF0A58A8");
     expect(rowAzul.getCell(3).font?.color?.argb).toBe("FF0A58A8");
     expect(rowAzul.getCell(4).font?.color?.argb).toBe("FF0A58A8");
+    expect(rowAzul.getCell(5).font?.color?.argb).toBe("FF0A58A8");
 
-    // En la hoja Informe Final, 1° CUATRIM = 6 de Benítez sigue en rojo normativo (< 7)
+    // En la hoja Informe Final, 1° CUATRIM = 5,50 de Benítez sigue en rojo normativo (< 7) y 1° INF. INTERM de Álvarez es TED
     const wsInf = wb.getWorksheet("Informe Final")!;
     const infRowVerde = findRowByCol(wsInf, 2, "BENÍTEZ, Verde");
     expect(infRowVerde.getCell(4).font?.color?.argb).toBe("FFDC2626");
+    const infRowRojo = findRowByCol(wsInf, 2, "ÁLVAREZ, Rojo");
+    expect(infRowRojo.getCell(3).value).toBe("TED");
 
     await prisma.curso.delete({ where: { id: curso.id } });
     await prisma.tipoActividad.deleteMany({ where: { id: tipo.id } });

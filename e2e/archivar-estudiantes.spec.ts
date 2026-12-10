@@ -9,24 +9,26 @@ test.describe("Sección Alumnos: archivado, recuperación y eliminación definit
     const isMobile = test.info().project.name === "mobile";
     const tag = `${Date.now().toString().slice(-6)}_${test.info().project.name}`;
 
-    // 1. Ingresar como admin e ir desde Inicio (/) en 1 clic a Alumnos del curso semilla
+    // 1. Ingresar como admin e ir desde Inicio (/) -> Cursos -> Alumnos del curso semilla
     await loginAsAdmin(page);
-    await page.goto("/");
+    await page.goto("/cursos");
 
     const cursoRow = page
-      .getByTestId("tus-cursos")
-      .locator("article", { hasText: "2do 2da — Geografía" })
+      .locator("article", { hasText: "EES N.º 12" })
+      .filter({ hasText: "2do 2da — Geografía" })
       .first();
-    await expect(cursoRow.getByRole("link", { name: "Alumnos" })).toBeVisible();
-    await cursoRow.getByRole("link", { name: "Alumnos" }).click();
+    await cursoRow.getByRole("link").click();
+    await expect(page).toHaveURL(/\/cursos\/([^/]+)\/asistencias$/, { timeout: 15000 });
+
+    const navCurso = page.getByRole("navigation", { name: "Secciones del curso" });
+    await expect(navCurso.getByRole("link", { name: "Alumnos", exact: true })).toBeVisible();
+    await navCurso.getByRole("link", { name: "Alumnos", exact: true }).click();
 
     await expect(page).toHaveURL(/\/cursos\/([^/]+)\/alumnos$/, { timeout: 15000 });
     const match = page.url().match(/\/cursos\/([^/]+)\/alumnos$/);
     const adminCursoId = match![1];
 
-    // Verificar pestaña "Alumnos" y explicación breve de alumno archivado
-    const navCurso = page.getByRole("navigation", { name: "Secciones del curso" });
-    await expect(navCurso.getByRole("link", { name: "Alumnos", exact: true })).toBeVisible();
+    // Verificar explicación breve de alumno archivado
     await expect(page.getByTestId("archivados-explicacion")).toContainText(
       "Se oculta de Asistencias, Calificaciones e Informe Final sin borrar su historial"
     );

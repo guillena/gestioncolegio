@@ -114,7 +114,7 @@ test.describe("Vistas minimalistas y CRUD en modal (Colegios, Ciclos, Docentes y
 
     const card = page.locator("article", { hasText: `ColEdit-${tag}` });
     await expect(card).toContainText("2° 2da — Geografía");
-    await expect(card).toContainText(`ColEdit-${tag} · Ciclo ${anio}`);
+    await expect(card).toContainText(`Ciclo ${anio} · ColEdit-${tag}`);
     // Sin botones separados de Asistencias / Calificaciones / Informe Final en la card
     await expect(card.getByRole("link", { name: "Asistencias" })).toHaveCount(0);
     await expect(card.getByRole("link", { name: "Calificaciones" })).toHaveCount(0);
@@ -132,9 +132,10 @@ test.describe("Vistas minimalistas y CRUD en modal (Colegios, Ciclos, Docentes y
     // Clic en la card del curso entra directo a /cursos/[id]/ausencias con las pestañas
     await card.getByRole("link").click();
     await expect(page).toHaveURL(/\/cursos\/.+\/asistencias$/);
-    await expect(page.getByRole("link", { name: "Asistencias", exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Calificaciones", exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Informe Final", exact: true })).toBeVisible();
+    const navCurso = page.getByRole("navigation", { name: "Secciones del curso" });
+    await expect(navCurso.getByRole("link", { name: "Asistencias", exact: true })).toBeVisible();
+    await expect(navCurso.getByRole("link", { name: "Calificaciones", exact: true })).toBeVisible();
+    await expect(navCurso.getByRole("link", { name: "Informe Final", exact: true })).toBeVisible();
 
     // Verificar que NO se puede borrar el colegio mientras tiene curso
     await page.goto("/colegios");

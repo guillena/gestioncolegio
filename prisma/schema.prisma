@@ -22,15 +22,19 @@ enum MotivoSinClase {
 }
 
 model Usuario {
-  id            String         @id @default(cuid())
-  nombre        String
-  login         String         @unique
-  passwordHash  String
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-  instituciones Institucion[]
-  ciclos        CicloLectivo[]
-  docentes      Docente[]
+  id                         String         @id @default(cuid())
+  nombre                     String
+  login                      String         @unique
+  passwordHash               String
+  alertaAusenciasActiva      Boolean        @default(true)
+  alertaAusenciasMinimo      Int            @default(4)
+  alertaCalificacionesActiva Boolean        @default(true)
+  alertaCalificacionesMinimo Int            @default(3)
+  createdAt                  DateTime       @default(now())
+  updatedAt                  DateTime       @updatedAt
+  instituciones              Institucion[]
+  ciclos                     CicloLectivo[]
+  docentes                   Docente[]
 }
 
 model Institucion {
@@ -143,6 +147,8 @@ model InformeFinalAlumno {
   id               String   @id @default(cuid())
   alumnoId         String   @unique
   alumno           Alumno   @relation(fields: [alumnoId], references: [id], onDelete: Cascade)
+  califC1Manual    Float?
+  califC2Manual    Float?
   intenC1          Float?
   califFinalManual Float?
   diciembre        Float?

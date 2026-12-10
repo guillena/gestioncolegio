@@ -1,5 +1,10 @@
 import ExcelJS from "exceljs";
-import { obtenerRangoColorCalificacion } from "@/lib/domain/calificaciones";
+import {
+  obtenerRangoColorCalificacion,
+  obtenerRangoColorIntermedio,
+  type RangoColorCalificacion,
+  type ValoracionIntermedia,
+} from "@/lib/domain/calificaciones";
 import {
   formatFechaArgentina,
   formatFechaCorta,
@@ -26,7 +31,6 @@ const BORDER_GROUP_ARGB = "FF0A58A8";
 const TEXT_PRIMARY_ARGB = "FF0F172A";
 const TEXT_MUTED_ARGB = "FF64748B";
 const ALERT_RED_ARGB = "FFDC2626";
-const SUPPORT_GREEN_BG = "FFECF9DF";
 const SUPPORT_GREEN_TEXT = "FF2F5D0A";
 const ALERT_SOFT_BG = "FFFDECEC";
 const ALERT_SOFT_TEXT = "FF991B1B";
@@ -60,12 +64,6 @@ function styleHeaderRow(row: ExcelJS.Row) {
     cell.alignment = { vertical: "middle", horizontal: "center", wrapText: true };
     cell.border = THIN_BORDER;
   });
-}
-
-function estadoLabel(estado: "APROBADO" | "NO_APROBADO" | "SIN_EVALUAR"): string {
-  if (estado === "APROBADO") return "Aprobado";
-  if (estado === "NO_APROBADO") return "No aprobado";
-  return "Sin evaluar";
 }
 
 function buildAsistenciasSheet(
@@ -289,10 +287,10 @@ function buildCalificacionesSheet(
   sheet.addRow([]);
 
   const c1StartCol = 2;
-  const c1ColCount = contenidosC1.length + 3; // contenidos C1 + Prom/Final/Estado
+  const c1ColCount = contenidosC1.length + 3; // contenidos C1 + Calificación/Intermedio/Promedio
   const c1EndCol = c1StartCol + c1ColCount - 1;
   const c2StartCol = c1EndCol + 1;
-  const c2ColCount = contenidosC2.length + 3; // contenidos C2 + Prom/Final/Estado
+  const c2ColCount = contenidosC2.length + 3; // contenidos C2 + Calificación/Intermedio/Promedio
   const c2EndCol = c2StartCol + c2ColCount - 1;
 
   // Fila 3: Fila agrupadora (1.º Cuatrimestre | 2.º Cuatrimestre)
@@ -323,20 +321,20 @@ function buildCalificacionesSheet(
     left: { style: "medium", color: { argb: BORDER_GROUP_ARGB } },
   };
 
-  // Fila 4: Encabezados de columna (Alumno | Contenidos C1 | Resumen C1 | Contenidos C2 | Resumen C2)
+  // Fila 4: Encabezados de columna (Alumno | Contenidos C1 | Calificación/Intermedio/Promedio C1 | Contenidos C2 | Calificación/Intermedio/Promedio C2)
   const formatContenidoHeader = (c: ContenidoGrilla) =>
     `${c.nombre}\n${formatFechaCorta(c.fechaIso)} · U.${c.unidadRomano} · ${c.tipoActividadNombre} · ${c.napCodigo}`;
 
   const headerLabels = [
     "Alumno",
     ...contenidosC1.map(formatContenidoHeader),
-    "Prom. C1",
-    "Final C1",
-    "Estado C1",
+    "Calificación C1",
+    "Intermedio C1",
+    "Promedio C1",
     ...contenidosC2.map(formatContenidoHeader),
-    "Prom. C2",
-    "Final C2",
-    "Estado C2",
+    "Calificación C2",
+    "Intermedio C2",
+    "Promedio C2",
   ];
   const headerRow = sheet.addRow(headerLabels);
   styleHeaderRow(headerRow);
@@ -369,16 +367,16 @@ function buildCalificacionesSheet(
           const nota = al.notasPorContenido[c.id];
           return nota !== undefined ? nota : "";
         }),
+        r1.calificacion !== null ? r1.calificacion : "",
+        r1.intermedio,
         r1.promedioExacto !== null ? Number(r1.promedioExacto.toFixed(2)) : "",
-        r1.notaFinal !== null ? r1.notaFinal : "",
-        estadoLabel(r1.estado),
         ...contenidosC2.map((c) => {
           const nota = al.notasPorContenido[c.id];
           return nota !== undefined ? nota : "";
         }),
+        r2.calificacion !== null ? r2.calificacion : "",
+        r2.intermedio,
         r2.promedioExacto !== null ? Number(r2.promedioExacto.toFixed(2)) : "",
-        r2.notaFinal !== null ? r2.notaFinal : "",
-        estadoLabel(r2.estado),
       ];
 
       const row = sheet.addRow(values);
@@ -395,10 +393,7 @@ function buildCalificacionesSheet(
         left: { style: "medium", color: { argb: BORDER_GROUP_ARGB } },
       };
 
-      const colorArgbCalificacion = (
-        nota: number | null | undefined
-      ): string | null => {
-        const rango = obtenerRangoColorCalificacion(nota);
+      const colorArgbPorRango = (rango: RangoColorCalificacion): string | null => {
         if (rango === "ROJO") return ALERT_RED_ARGB;
         if (rango === "VERDE") return SUPPORT_GREEN_TEXT;
         if (rango === "AZUL") return BRAND_PRIMARY_ARGB;
@@ -409,7 +404,21 @@ function buildCalificacionesSheet(
         colIndex: number,
         nota: number | null | undefined
       ) => {
-        const argb = colorArgbCalificacion(nota);
+        const argb = colorArgbPorRango(obtenerRangoColorCalificacion(nota));
+        if (argb) {
+          row.getCell(colIndex).font = {
+            bold: true,
+            size: 10,
+            color: { argb },
+          };
+        }
+      };
+
+      const applyIntermedioFont = (
+        colIndex: number,
+        intermedio: ValoracionIntermedia
+      ) => {
+        const argb = colorArgbPorRango(obtenerRangoColorIntermedio(intermedio));
         if (argb) {
           row.getCell(colIndex).font = {
             bold: true,
@@ -427,33 +436,14 @@ function buildCalificacionesSheet(
         contenidos.forEach((c, idx) => {
           applyGradeFont(startCol + idx, al.notasPorContenido[c.id]);
         });
-        const promCol = startCol + contenidos.length;
+        const califCol = startCol + contenidos.length;
+        applyGradeFont(califCol, res.calificacion);
+        const intermedioCol = startCol + contenidos.length + 1;
+        applyIntermedioFont(intermedioCol, res.intermedio);
+        const promCol = startCol + contenidos.length + 2;
         applyGradeFont(promCol, res.promedioExacto);
-        const finalCol = startCol + contenidos.length + 1;
-        applyGradeFont(finalCol, res.notaFinal);
-        const estadoCol = startCol + contenidos.length + 2;
-        if (res.estado === "APROBADO") {
-          row.getCell(estadoCol).fill = {
-            type: "pattern",
-            pattern: "solid",
-            fgColor: { argb: SUPPORT_GREEN_BG },
-          };
-          row.getCell(estadoCol).font = {
-            bold: true,
-            size: 10,
-            color: { argb: SUPPORT_GREEN_TEXT },
-          };
-        } else if (res.estado === "NO_APROBADO") {
-          row.getCell(estadoCol).fill = {
-            type: "pattern",
-            pattern: "solid",
-            fgColor: { argb: ALERT_SOFT_BG },
-          };
-          row.getCell(estadoCol).font = {
-            bold: true,
-            size: 10,
-            color: { argb: ALERT_SOFT_TEXT },
-          };
+        if (res.promedioExacto !== null) {
+          row.getCell(promCol).numFmt = "0.00";
         }
       };
 
@@ -466,15 +456,15 @@ function buildCalificacionesSheet(
   for (let i = 0; i < contenidosC1.length; i++) {
     sheet.getColumn(c1StartCol + i).width = 22;
   }
-  sheet.getColumn(c1StartCol + contenidosC1.length).width = 11;
-  sheet.getColumn(c1StartCol + contenidosC1.length + 1).width = 11;
-  sheet.getColumn(c1StartCol + contenidosC1.length + 2).width = 14;
+  sheet.getColumn(c1StartCol + contenidosC1.length).width = 15;
+  sheet.getColumn(c1StartCol + contenidosC1.length + 1).width = 14;
+  sheet.getColumn(c1StartCol + contenidosC1.length + 2).width = 13;
   for (let i = 0; i < contenidosC2.length; i++) {
     sheet.getColumn(c2StartCol + i).width = 22;
   }
-  sheet.getColumn(c2StartCol + contenidosC2.length).width = 11;
-  sheet.getColumn(c2StartCol + contenidosC2.length + 1).width = 11;
-  sheet.getColumn(c2StartCol + contenidosC2.length + 2).width = 14;
+  sheet.getColumn(c2StartCol + contenidosC2.length).width = 15;
+  sheet.getColumn(c2StartCol + contenidosC2.length + 1).width = 14;
+  sheet.getColumn(c2StartCol + contenidosC2.length + 2).width = 13;
 }
 
 export async function generarExcelCurso(

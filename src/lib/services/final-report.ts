@@ -106,8 +106,16 @@ export async function obtenerInformeFinalCurso(
       if (cal) notasC2.push(cal.nota);
     }
 
-    const resC1 = calcularPromedioCuatrimestre(contenidosC1.length, notasC1);
-    const resC2 = calcularPromedioCuatrimestre(contenidosC2.length, notasC2);
+    const resC1 = calcularPromedioCuatrimestre(
+      contenidosC1.length,
+      notasC1,
+      al.informeFinal?.califC1Manual ?? null
+    );
+    const resC2 = calcularPromedioCuatrimestre(
+      contenidosC2.length,
+      notasC2,
+      al.informeFinal?.califC2Manual ?? null
+    );
 
     // Contar únicamente AUSENTE por cuatrimestre (excluyendo días sin clase)
     let inasC1 = 0;
@@ -131,8 +139,8 @@ export async function obtenerInformeFinalCurso(
       documento: al.documento,
       apellido: al.apellido,
       nombre: al.nombre,
-      cuatrim1: resC1.notaFinal,
-      cuatrim2: resC2.notaFinal,
+      cuatrim1: resC1.calificacion,
+      cuatrim2: resC2.calificacion,
       inasC1,
       inasC2,
       clasesEfectivas,

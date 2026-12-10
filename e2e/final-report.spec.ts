@@ -18,7 +18,10 @@ test.describe("Informe Final por curso y descarga directa de PDF", () => {
     await expect(page).toHaveURL(/\/asistencias$/);
 
     // Ir a la nueva pestaña Informe Final
-    await page.getByRole("link", { name: "Informe Final", exact: true }).click();
+    await page
+      .getByRole("navigation", { name: "Secciones del curso" })
+      .getByRole("link", { name: "Informe Final", exact: true })
+      .click();
     await expect(page).toHaveURL(/\/informe-final$/);
 
     // Verificar encabezado y edición de preceptor

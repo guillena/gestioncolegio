@@ -261,9 +261,9 @@ async function main() {
   );
 
   // Calificaciones en cuartos de punto (.00, .25, .50, .75):
-  // - María en C1: 6.00 y 7.00 -> prom 6.50 completo -> redondea a 7 (Aprobado)
-  // - Juan en C1: 6.25 y 6.50 -> prom 6.38 (<= .49) -> redondea a 6 (No aprobado)
-  // - Lucas en C1: solo 6.50 en c1a (falta c1b) -> prom 6.50 incompleto -> redondea a 6 (No aprobado)
+  // - María en C1: 6.00 y 7.00 -> Calificación C1 = 6 (TEP), Promedio = 6.50; en C2: 8.75 -> Calificación C2 = 8.75 (TEA)
+  // - Juan en C1: 6.25 y 6.50 -> Calificación C1 = 6.25 (TEP), Promedio = 6.38
+  // - Lucas en C1: solo 6.50 en c1a (falta c1b = 0) -> Calificación C1 = 0 (TED), Promedio = 3.25
   const notas = [
     { alumnoId: maria.id, contenidoId: c1a.id, nota: 6.0 },
     { alumnoId: maria.id, contenidoId: c1b.id, nota: 7.0 },
@@ -282,6 +282,11 @@ async function main() {
       create: n,
     });
   }
+
+  await prisma.informeFinalAlumno.updateMany({
+    where: { alumnoId: { in: [maria.id, juan.id, lucas.id] } },
+    data: { califC1Manual: null, califC2Manual: null },
+  });
 
   console.log("Seed ejecutado correctamente.");
 }

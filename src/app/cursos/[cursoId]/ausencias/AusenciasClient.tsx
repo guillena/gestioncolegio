@@ -5,6 +5,8 @@ import { useState, useTransition } from "react";
 import {
   CalendarOff,
   Download,
+  Eye,
+  EyeOff,
   FileSpreadsheet,
   Plus,
   RotateCcw,
@@ -19,7 +21,12 @@ import {
 import { CrudModal } from "@/components/CrudModal";
 import { ImportarAlumnosModal } from "@/components/ImportarAlumnosModal";
 import { StickyScrollTable } from "@/components/StickyScrollTable";
-import { formatFechaArgentina, formatFechaCorta } from "@/lib/domain/ciclo-lectivo";
+import {
+  formatFechaArgentina,
+  formatFechaCorta,
+  obtenerHoyArgentinaIso,
+  seleccionarFechasResumidasAsistencia,
+} from "@/lib/domain/ciclo-lectivo";
 import {
   MOTIVOS_SIN_CLASE,
   MOTIVO_SIN_CLASE_META,
@@ -69,14 +76,17 @@ export function AusenciasClient({
   cursoId,
   grillaC1,
   grillaC2,
+  hoyIso = obtenerHoyArgentinaIso(),
 }: {
   cursoId: string;
   grillaC1: GrillaAusenciasCurso;
   grillaC2: GrillaAusenciasCurso;
+  hoyIso?: string;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [cuatrimestre, setCuatrimestre] = useState<1 | 2>(1);
+  const [verTodasFechas, setVerTodasFechas] = useState(false);
   const [showAddAlumno, setShowAddAlumno] = useState(false);
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [apellido, setApellido] = useState("");
@@ -94,6 +104,12 @@ export function AusenciasClient({
   const [modalError, setModalError] = useState<string | null>(null);
 
   const grilla = cuatrimestre === 1 ? grillaC1 : grillaC2;
+  const fechasResumidas = seleccionarFechasResumidasAsistencia(
+    grilla.fechas,
+    hoyIso
+  );
+  const hayMasFechas = grilla.fechas.length > fechasResumidas.length;
+  const fechasVisibles = verTodasFechas ? grilla.fechas : fechasResumidas;
 
   const syncFechaFields = (fechaIso: string) => {
     setSelectedFecha(fechaIso);
@@ -109,7 +125,11 @@ export function AusenciasClient({
   };
 
   const openSinClaseModal = (fechaIso?: string) => {
-    const targetFecha = fechaIso ?? grilla.fechas[0] ?? "";
+    const targetFecha =
+      fechaIso ??
+      fechasVisibles[fechasVisibles.length - 1] ??
+      grilla.fechas[0] ??
+      "";
     if (!targetFecha) return;
     syncFechaFields(targetFecha);
     setSinClaseModalOpen(true);
@@ -236,6 +256,31 @@ export function AusenciasClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          {hayMasFechas && (
+            <button
+              type="button"
+              data-testid="toggle-todas-fechas"
+              aria-pressed={verTodasFechas}
+              onClick={() => setVerTodasFechas((prev) => !prev)}
+              className={`inline-flex items-center justify-center gap-2 rounded-lg border px-3.5 py-2 text-sm font-medium transition-colors tabular-nums ${
+                verTodasFechas
+                  ? "border-brand-primary bg-brand-primary-soft text-brand-primary"
+                  : "border-[#E2E8F0] bg-white text-[#475569] hover:border-brand-primary hover:text-brand-primary"
+              }`}
+            >
+              {verTodasFechas ? (
+                <>
+                  <EyeOff className="h-4 w-4" />
+                  Ver últimas {fechasResumidas.length}
+                </>
+              ) : (
+                <>
+                  <Eye className="h-4 w-4" />
+                  Ver todas las fechas ({grilla.fechas.length})
+                </>
+              )}
+            </button>
+          )}
           {grilla.fechas.length > 0 && (
             <button
               type="button"
@@ -405,7 +450,7 @@ export function AusenciasClient({
                   <th className="sticky left-0 z-10 bg-brand-bg px-4 py-3 font-semibold text-[#0F172A] min-w-[190px] border-r border-[#E2E8F0]">
                     Alumno
                   </th>
-                  {grilla.fechas.map((f) => {
+                  {fechasVisibles.map((f) => {
                     const sinClase = grilla.diasSinClase[f];
                     const meta = sinClase ? MOTIVO_SIN_CLASE_META[sinClase.motivo] : null;
                     const tooltip = sinClase
@@ -438,22 +483,21 @@ export function AusenciasClient({
                         </th>
                       );
                     })}
-                    <th className="bg-brand-bg px-3 py-2.5 text-center font-semibold text-[#0F172A] min-w-[110px]">
-                      Totales A/J/T
+                    <th
+                      data-testid="header-ausentes"
+                      className="bg-brand-bg px-3 py-2.5 text-center font-semibold text-[#0F172A] min-w-[96px]"
+                    >
+                      Ausentes
                     </th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E2E8F0]">
                   {grilla.alumnos.map((al) => {
                     let countA = 0;
-                    let countJ = 0;
-                    let countT = 0;
                     for (const f of grilla.fechas) {
                       if (f in grilla.diasSinClase) continue;
                       const st = getCellState(al.alumnoId, f, al.porFecha[f]);
                       if (st === "AUSENTE") countA++;
-                      else if (st === "JUSTIFICADA") countJ++;
-                      else if (st === "TARDE") countT++;
                     }
 
                     return (
@@ -461,7 +505,7 @@ export function AusenciasClient({
                         <td className="sticky left-0 z-10 bg-white px-4 py-2.5 font-medium text-[#0F172A] border-r border-[#E2E8F0]">
                           {al.apellido}, {al.nombre}
                         </td>
-                        {grilla.fechas.map((f) => {
+                        {fechasVisibles.map((f) => {
                           const sinClase = grilla.diasSinClase[f];
                           if (sinClase) {
                             const meta = MOTIVO_SIN_CLASE_META[sinClase.motivo];
@@ -500,10 +544,15 @@ export function AusenciasClient({
                             </td>
                           );
                         })}
-                        <td className="bg-brand-bg px-3 py-2 text-center text-xs font-medium tabular-nums">
-                          <span className="text-brand-alert-text">{countA}A</span> ·{" "}
-                          <span className="text-blue-700">{countJ}J</span> ·{" "}
-                          <span className="text-[#92400E]">{countT}T</span>
+                        <td
+                          data-testid={`total-ausentes-${al.alumnoId}`}
+                          className={`bg-brand-bg px-3 py-2 text-center text-sm tabular-nums ${
+                            countA > 0
+                              ? "text-brand-alert-text font-semibold"
+                              : "text-[#475569] font-medium"
+                          }`}
+                        >
+                          {countA}
                         </td>
                       </tr>
                     );
@@ -516,14 +565,10 @@ export function AusenciasClient({
           <div className="space-y-3 md:hidden">
             {grilla.alumnos.map((al) => {
               let countA = 0;
-              let countJ = 0;
-              let countT = 0;
               for (const f of grilla.fechas) {
                 if (f in grilla.diasSinClase) continue;
                 const st = getCellState(al.alumnoId, f, al.porFecha[f]);
                 if (st === "AUSENTE") countA++;
-                else if (st === "JUSTIFICADA") countJ++;
-                else if (st === "TARDE") countT++;
               }
 
               return (
@@ -535,12 +580,19 @@ export function AusenciasClient({
                     <h3 className="font-semibold text-[#0F172A]">
                       {al.apellido}, {al.nombre}
                     </h3>
-                    <span className="text-xs text-[#475569] tabular-nums">
-                      {countA}A · {countJ}J · {countT}T
+                    <span
+                      data-testid={`mobile-total-ausentes-${al.alumnoId}`}
+                      className={`text-xs tabular-nums ${
+                        countA > 0
+                          ? "text-brand-alert-text font-semibold"
+                          : "text-[#475569] font-medium"
+                      }`}
+                    >
+                      Ausentes: {countA}
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-1.5">
-                    {grilla.fechas.map((f) => {
+                    {fechasVisibles.map((f) => {
                       const sinClase = grilla.diasSinClase[f];
                       if (sinClase) {
                         const meta = MOTIVO_SIN_CLASE_META[sinClase.motivo];

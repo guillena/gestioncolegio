@@ -15,6 +15,8 @@ import {
   crearContenido,
   crearNapCurso,
   crearTipoActividad,
+  eliminarCalificacion,
+  guardarCalificacionCuatrimestreManual,
   listarTiposActividad,
   obtenerGrillaCalificaciones,
   registrarCalificacion,
@@ -44,7 +46,7 @@ afterAll(async () => {
 });
 
 describe("Servicio contents-and-grading", () => {
-  it("crea unidad V, tipo único, NAP, deduce C1/C2 por fecha y aplica redondeo .50 completo vs incompleto", async () => {
+  it("calcula Calificación C1/C2 (máxima/mínima con vacíos = 0), Intermedio, Promedio exacto e invalida override manual al editar notas", async () => {
     const inst = await crearInstitucion(usuarioId, { nombre: `Col Cont ${suffix}` });
     const anio = 2092;
     const ciclo = await crearCicloLectivo(usuarioId, {
@@ -66,7 +68,6 @@ describe("Servicio contents-and-grading", () => {
     const u5 = await agregarSiguienteUnidadCurso(usuarioId, curso.id);
     expect(u5.romano).toBe("V");
 
-    // Verificar los 6 tipos de actividad por defecto al inicio en el orden esperado
     const tiposDefecto = await listarTiposActividad();
     expect(tiposDefecto.slice(0, 6).map((t) => t.nombre)).toEqual([
       ...TIPOS_ACTIVIDAD_POR_DEFECTO,
@@ -103,45 +104,128 @@ describe("Servicio contents-and-grading", () => {
       napId: nap.id,
     });
 
-    const alCompleto = await crearAlumno(usuarioId, {
+    const alTodasAprobadas = await crearAlumno(usuarioId, {
       cursoId: curso.id,
       apellido: "Álvarez",
       nombre: "Sol",
     });
-    const alIncompleto = await crearAlumno(usuarioId, {
+    const alUnaDesaprobada = await crearAlumno(usuarioId, {
       cursoId: curso.id,
       apellido: "Benítez",
       nombre: "Tomás",
     });
+    const alIncompleto = await crearAlumno(usuarioId, {
+      cursoId: curso.id,
+      apellido: "Castro",
+      nombre: "Mía",
+    });
 
+    // Sol: [7.0, 9.25] -> todas >= 7 -> Calificación = 9.25 (TEA), Promedio = 8.13
     await registrarCalificacion(usuarioId, {
-      alumnoId: alCompleto.id,
+      alumnoId: alTodasAprobadas.id,
+      contenidoId: c1.id,
+      nota: 7.0,
+    });
+    await registrarCalificacion(usuarioId, {
+      alumnoId: alTodasAprobadas.id,
+      contenidoId: c2.id,
+      nota: 9.25,
+    });
+
+    // Tomás: [6.0, 7.0] -> alguna < 7 -> Calificación = 6.0 (TEP), Promedio = 6.50
+    await registrarCalificacion(usuarioId, {
+      alumnoId: alUnaDesaprobada.id,
       contenidoId: c1.id,
       nota: 6.0,
     });
     await registrarCalificacion(usuarioId, {
-      alumnoId: alCompleto.id,
+      alumnoId: alUnaDesaprobada.id,
       contenidoId: c2.id,
       nota: 7.0,
     });
+
+    // Mía: [8.0, vacío] -> vacío cuenta como 0 -> Calificación = 0 (TED), Promedio = 4.00
     await registrarCalificacion(usuarioId, {
       alumnoId: alIncompleto.id,
       contenidoId: c1.id,
-      nota: 6.5,
+      nota: 8.0,
     });
 
     const grilla = await obtenerGrillaCalificaciones(usuarioId, curso.id);
     expect(grilla!.contenidosC1).toHaveLength(2);
     expect(grilla!.contenidosC2).toHaveLength(0);
 
-    const sol = grilla!.alumnos.find((a) => a.alumnoId === alCompleto.id)!;
-    const tomas = grilla!.alumnos.find((a) => a.alumnoId === alIncompleto.id)!;
-    expect(sol.resumenC1.notaFinal).toBe(7);
-    expect(sol.resumenC1.estado).toBe("APROBADO");
-    expect(tomas.resumenC1.notaFinal).toBe(6);
-    expect(tomas.resumenC1.estado).toBe("NO_APROBADO");
+    const sol = grilla!.alumnos.find((a) => a.alumnoId === alTodasAprobadas.id)!;
+    const tomas = grilla!.alumnos.find((a) => a.alumnoId === alUnaDesaprobada.id)!;
+    const mia = grilla!.alumnos.find((a) => a.alumnoId === alIncompleto.id)!;
 
-    // Editar contenido existente cambiando nombre y tipo a TP Grupal sin perder calificaciones
+    expect(sol.resumenC1.calificacion).toBe(9.25);
+    expect(sol.resumenC1.intermedio).toBe("TEA");
+    expect(sol.resumenC1.promedioExacto).toBe(8.13);
+
+    expect(tomas.resumenC1.calificacion).toBe(6.0);
+    expect(tomas.resumenC1.intermedio).toBe("TEP");
+    expect(tomas.resumenC1.promedioExacto).toBe(6.5);
+
+    expect(mia.resumenC1.calificacion).toBe(0);
+    expect(mia.resumenC1.intermedio).toBe("TED");
+    expect(mia.resumenC1.promedioExacto).toBe(4.0);
+
+    // Override manual sobre Mía en C1 -> pasa a 7.50 (TEA)
+    await guardarCalificacionCuatrimestreManual(usuarioId, {
+      alumnoId: alIncompleto.id,
+      cuatrimestre: 1,
+      nota: 7.5,
+    });
+
+    const grillaManual = await obtenerGrillaCalificaciones(usuarioId, curso.id);
+    const miaManual = grillaManual!.alumnos.find(
+      (a) => a.alumnoId === alIncompleto.id
+    )!;
+    expect(miaManual.resumenC1.calificacion).toBe(7.5);
+    expect(miaManual.resumenC1.esManual).toBe(true);
+    expect(miaManual.resumenC1.intermedio).toBe("TEA");
+    expect(miaManual.resumenC1.promedioExacto).toBe(4.0);
+
+    // Editar/cargar una nota de contenido en C1 invalida el override manual y recalcula: [8.0, 5.5] -> 5.5 (TEP)
+    await registrarCalificacion(usuarioId, {
+      alumnoId: alIncompleto.id,
+      contenidoId: c2.id,
+      nota: 5.5,
+    });
+
+    const grillaRecalculada = await obtenerGrillaCalificaciones(
+      usuarioId,
+      curso.id
+    );
+    const miaRecalculada = grillaRecalculada!.alumnos.find(
+      (a) => a.alumnoId === alIncompleto.id
+    )!;
+    expect(miaRecalculada.resumenC1.esManual).toBe(false);
+    expect(miaRecalculada.resumenC1.calificacion).toBe(5.5);
+    expect(miaRecalculada.resumenC1.intermedio).toBe("TEP");
+    expect(miaRecalculada.resumenC1.promedioExacto).toBe(6.75);
+
+    // Volver a poner override manual y eliminar una nota de contenido también invalida el override -> [8.0, vacío] -> 0 (TED)
+    await guardarCalificacionCuatrimestreManual(usuarioId, {
+      alumnoId: alIncompleto.id,
+      cuatrimestre: 1,
+      nota: 8.0,
+    });
+    await eliminarCalificacion(usuarioId, alIncompleto.id, c2.id);
+
+    const grillaTrasBorrar = await obtenerGrillaCalificaciones(
+      usuarioId,
+      curso.id
+    );
+    const miaTrasBorrar = grillaTrasBorrar!.alumnos.find(
+      (a) => a.alumnoId === alIncompleto.id
+    )!;
+    expect(miaTrasBorrar.resumenC1.esManual).toBe(false);
+    expect(miaTrasBorrar.resumenC1.calificacion).toBe(0);
+    expect(miaTrasBorrar.resumenC1.intermedio).toBe("TED");
+
+    // Editar contenido existente dentro del mismo cuatrimestre cambiando nombre y tipo a TP Grupal sin perder calificaciones
     await actualizarContenido(usuarioId, c1.id, {
       cursoId: curso.id,
       nombre: "Tema A Editado",
@@ -158,9 +242,9 @@ describe("Servicio contents-and-grading", () => {
     expect(c1Editado.tipoActividadId).toBe(tpGrupal.id);
 
     const solTrasEdicion = grillaEditada!.alumnos.find(
-      (a) => a.alumnoId === alCompleto.id
+      (a) => a.alumnoId === alTodasAprobadas.id
     )!;
-    expect(solTrasEdicion.notasPorContenido[c1.id]).toBe(6.0);
-    expect(solTrasEdicion.resumenC1.notaFinal).toBe(7);
+    expect(solTrasEdicion.notasPorContenido[c1.id]).toBe(7.0);
+    expect(solTrasEdicion.resumenC1.calificacion).toBe(9.25);
   });
 });

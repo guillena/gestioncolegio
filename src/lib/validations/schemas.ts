@@ -168,6 +168,12 @@ const notaOpcionalCuarto = z
     "La nota debe estar entre 1 y 10 con decimales .00, .25, .50 o .75"
   );
 
+export const calificacionCuatrimestreManualSchema = z.object({
+  alumnoId: z.string().trim().min(1, "El alumno es obligatorio"),
+  cuatrimestre: z.union([z.literal(1), z.literal(2)]),
+  nota: notaOpcionalCuarto,
+});
+
 export const informeFinalAlumnoSchema = z.object({
   alumnoId: z.string().trim().min(1, "El alumno es obligatorio"),
   intenC1: notaOpcionalCuarto,
@@ -199,4 +205,19 @@ export const cursoInformeMetaSchema = z.object({
   clasesEfectivas: z
     .union([z.coerce.number().int().min(1, "Debe ser >= 1"), z.literal(""), z.null(), z.undefined()])
     .transform((v) => (v === "" || v === null || v === undefined ? null : Number(v))),
+});
+
+export const preferenciasNotificacionesSchema = z.object({
+  alertaAusenciasActiva: z.boolean(),
+  alertaAusenciasMinimo: z.coerce
+    .number()
+    .int("El umbral debe ser un número entero")
+    .min(1, "El mínimo debe ser al menos 1")
+    .max(30, "El máximo permitido es 30"),
+  alertaCalificacionesActiva: z.boolean(),
+  alertaCalificacionesMinimo: z.coerce
+    .number()
+    .int("El umbral debe ser un número entero")
+    .min(1, "El mínimo debe ser al menos 1")
+    .max(30, "El máximo permitido es 30"),
 });
