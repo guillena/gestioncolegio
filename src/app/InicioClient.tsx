@@ -10,7 +10,9 @@ import {
   ClipboardCheck,
   FileText,
   Settings,
+  TrendingUp,
 } from "lucide-react";
+import { TooltipIconButton } from "@/components/TooltipIconButton";
 import type { NotificacionInicio } from "@/lib/domain/notificaciones-inicio";
 
 const ACCESOS_PRINCIPALES = [
@@ -29,18 +31,18 @@ const ACCESOS_PRINCIPALES = [
     Icon: ClipboardCheck,
   },
   {
+    id: "trayectoria",
+    href: "/trayectoria",
+    titulo: "Trayectoria",
+    descripcion: "Consultar qué adeuda, desaprobó y aprobó cada alumno.",
+    Icon: TrendingUp,
+  },
+  {
     id: "informe-final",
     href: "/informe-final",
     titulo: "Informe Final",
     descripcion: "Ver promedios anuales, intensificación y cierre.",
     Icon: FileText,
-  },
-  {
-    id: "configuracion",
-    href: "/configuracion",
-    titulo: "Configuración",
-    descripcion: "Cursos, colegios, ciclos lectivos, docentes y alertas.",
-    Icon: Settings,
   },
 ] as const;
 
@@ -53,14 +55,23 @@ export function InicioClient({
 }) {
   return (
     <div className="mx-auto max-w-4xl space-y-8">
-      {/* Encabezado simple y cálido */}
-      <div className="space-y-1">
-        <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A]">
-          Hola, {nombreUsuario}
-        </h1>
-        <p className="text-sm sm:text-base text-[#475569]">
-          Elegí una opción para empezar.
-        </p>
+      {/* Encabezado simple y cálido con rueda de Configuración a la altura del título */}
+      <div className="flex items-start justify-between gap-4">
+        <div className="space-y-1 min-w-0">
+          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[#0F172A]">
+            Hola, {nombreUsuario}
+          </h1>
+          <p className="text-sm sm:text-base text-[#475569]">
+            Elegí una opción para empezar.
+          </p>
+        </div>
+        <TooltipIconButton
+          testId="inicio-btn-configuracion"
+          label="Configuración"
+          href="/configuracion"
+          icon={<Settings className="h-5 w-5" />}
+          className="h-10 w-10 rounded-xl shrink-0"
+        />
       </div>
 
       {/* 4 Botones / Tarjetas principales grandes */}

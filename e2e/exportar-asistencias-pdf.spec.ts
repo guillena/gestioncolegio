@@ -20,10 +20,13 @@ test.describe("Exportación de planilla de Asistencias en PDF", () => {
     await cursoSeed.getByRole("link").click();
     await expect(page).toHaveURL(/\/asistencias$/, { timeout: 15000 });
 
-    // 3. Botón Descargar PDF visible en desktop (1440px) y mobile (390px)
+    // 3. Control icono Descargar PDF con tooltip visible en desktop (1440px) y mobile (390px)
     const btnPdf = page.getByTestId("btn-descargar-asistencias-pdf");
     await expect(btnPdf).toBeVisible();
-    await expect(btnPdf).toContainText("Descargar PDF");
+    await expect(btnPdf).toHaveText("");
+    await expect(btnPdf).toHaveAttribute("aria-label", "Descargar PDF");
+    await btnPdf.hover();
+    await expect(page.getByRole("tooltip")).toHaveText("Descargar PDF");
     const pdfHref = await btnPdf.getAttribute("href");
     expect(pdfHref).toMatch(/^\/api\/cursos\/.+\/asistencias\/pdf$/);
 

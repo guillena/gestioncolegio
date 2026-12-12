@@ -150,6 +150,7 @@ model InformeFinalAlumno {
   califC1Manual    Float?
   califC2Manual    Float?
   intenC1          Float?
+  intenC1Continua  Boolean  @default(false)
   califFinalManual Float?
   diciembre        Float?
   febrero          Float?

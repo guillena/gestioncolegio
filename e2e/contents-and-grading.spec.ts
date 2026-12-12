@@ -160,10 +160,8 @@ test.describe("Grilla de Contenidos, Calificación C1/C2, Intermedio y Promedio 
     await navCurso.getByRole("link", { name: "Calificaciones", exact: true }).click();
     await expect(page).toHaveURL(/\/calificaciones$/);
 
-    // Leyenda cromática visible
-    await expect(page.getByText("< 4 rojo")).toBeVisible();
-    await expect(page.getByText("4 a < 7 verde")).toBeVisible();
-    await expect(page.getByText("7 a 10 azul")).toBeVisible();
+    // Sin leyenda textual de "Notas válidas: 1 a 10..."
+    await expect(page.getByText(/Notas válidas:/)).toHaveCount(0);
 
     // Agregar 1 alumna
     await page.getByRole("button", { name: "Agregar alumno" }).click();
@@ -189,9 +187,12 @@ test.describe("Grilla de Contenidos, Calificación C1/C2, Intermedio y Promedio 
     await page.getByRole("button", { name: "Guardar contenido en la grilla" }).click();
     await expect(page.locator("text=Parcial 2 >> visible=true").first()).toBeVisible();
 
-    // 1. Por defecto, Promedio aparece oculto
+    // 1. Por defecto, Promedio aparece oculto y su botón es solo icono con tooltip
     const toggleBtn = page.getByTestId("toggle-promedio");
-    await expect(toggleBtn).toContainText("Mostrar promedio");
+    await expect(toggleBtn).toHaveText("");
+    await expect(toggleBtn).toHaveAttribute("aria-label", "Mostrar promedio");
+    await toggleBtn.hover();
+    await expect(page.getByRole("tooltip")).toHaveText("Mostrar promedio");
     await expect(page.getByTestId("header-promedio-C1")).toHaveCount(0);
     await expect(
       page.locator('[data-testid^="mobile-promedio-exacto-"]')
@@ -209,9 +210,11 @@ test.describe("Grilla de Contenidos, Calificación C1/C2, Intermedio y Promedio 
       ]);
     }
 
-    // Mostrar Promedio y verificar orden Calificación -> Intermedio -> Promedio
+    // Mostrar Promedio y verificar orden Calificación -> Intermedio -> Promedio y tooltip actualizado
     await toggleBtn.click();
-    await expect(toggleBtn).toContainText("Ocultar promedio");
+    await expect(toggleBtn).toHaveAttribute("aria-label", "Ocultar promedio");
+    await toggleBtn.hover();
+    await expect(page.getByRole("tooltip")).toHaveText("Ocultar promedio");
     if (!isMobile) {
       const headersVisible = await page.locator("thead th").allTextContents();
       expect(headersVisible.map((t) => t.trim())).toEqual([
@@ -328,7 +331,10 @@ test.describe("Grilla de Contenidos, Calificación C1/C2, Intermedio y Promedio 
     // 8. Volver a Calificaciones: Promedio vuelve a estar oculto por defecto, persiste 6.00 manual, y al editar una nota recalcula automáticamente
     await navCurso.getByRole("link", { name: "Calificaciones", exact: true }).click();
     await expect(page).toHaveURL(/\/calificaciones$/);
-    await expect(page.getByTestId("toggle-promedio")).toContainText("Mostrar promedio");
+    await expect(page.getByTestId("toggle-promedio")).toHaveAttribute(
+      "aria-label",
+      "Mostrar promedio"
+    );
     await expect(califInput).toHaveValue("6.00");
     await expect(califInput).toHaveAttribute("data-is-manual", "true");
 

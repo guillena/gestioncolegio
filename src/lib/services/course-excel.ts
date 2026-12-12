@@ -11,7 +11,11 @@ import {
   toIsoDate,
 } from "@/lib/domain/ciclo-lectivo";
 import { MOTIVO_SIN_CLASE_META } from "@/lib/domain/dias-sin-clase";
-import { formatearNotaInforme } from "@/lib/domain/informe-final";
+import {
+  formatearCalifFinalInforme,
+  formatearIntenC1Informe,
+  formatearNotaInforme,
+} from "@/lib/domain/informe-final";
 import {
   obtenerGrillaAusencias,
   type GrillaAusenciasCurso,
@@ -574,8 +578,8 @@ export async function generarExcelCurso(
       formatearNotaInforme(f.cuatrim1),
       f.infInterm2,
       formatearNotaInforme(f.cuatrim2),
-      formatearNotaInforme(f.intenC1),
-      formatearNotaInforme(f.califFinal),
+      formatearIntenC1Informe(f.intenC1),
+      formatearCalifFinalInforme(f.califFinal),
       f.aprobadoEnCursada ? "———" : formatearNotaInforme(f.diciembre),
       f.aprobadoEnCursada ? "———" : formatearNotaInforme(f.febrero),
       f.trayectoria,
@@ -595,7 +599,7 @@ export async function generarExcelCurso(
       };
     });
 
-    const noteVals: Record<number, number | null> = {
+    const noteVals: Record<number, number | "CI" | null> = {
       4: f.cuatrim1,
       6: f.cuatrim2,
       7: f.intenC1,
@@ -606,7 +610,20 @@ export async function generarExcelCurso(
     };
     for (const col of numericNoteCols) {
       const val = noteVals[col];
-      if (val !== null && val < 7) {
+      if (col === 7 && typeof val === "number") {
+        // Mismas reglas cromáticas de Calificaciones en INTEN 1° CUATRIM
+        const argb =
+          val < 4
+            ? ALERT_RED_ARGB
+            : val < 7
+              ? "FF2F5D0A"
+              : BRAND_PRIMARY_ARGB;
+        row.getCell(col).font = {
+          bold: true,
+          size: 10,
+          color: { argb },
+        };
+      } else if (val === "CI" || (typeof val === "number" && val < 7)) {
         row.getCell(col).font = {
           bold: true,
           size: 10,

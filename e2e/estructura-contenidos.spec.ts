@@ -87,8 +87,12 @@ test.describe("Estructura de contenidos del curso en Calificaciones", () => {
     await page.getByRole("button", { name: "Guardar contenido en la grilla" }).click();
     await expect(page.getByRole("button", { name: "Agregar contenido" })).toBeVisible();
 
-    // 4. Abrir modal "Ver estructura"
-    await page.getByRole("button", { name: "Ver estructura" }).click();
+    // 4. Abrir modal "Ver estructura" verificando botón de solo icono y tooltip
+    const btnEstructura = page.getByTestId("btn-ver-estructura");
+    await expect(btnEstructura).toHaveText("");
+    await btnEstructura.hover();
+    await expect(page.getByRole("tooltip")).toHaveText("Ver estructura");
+    await btnEstructura.click();
     const dialog = page.getByRole("dialog", { name: "Estructura de contenidos" });
     await expect(dialog).toBeVisible();
 

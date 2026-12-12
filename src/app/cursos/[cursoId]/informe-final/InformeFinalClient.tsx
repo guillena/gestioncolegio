@@ -8,7 +8,14 @@ import {
   guardarInformeFinalAlumnoAction,
 } from "@/app/actions";
 import { StickyScrollTable } from "@/components/StickyScrollTable";
-import { formatearNotaInforme } from "@/lib/domain/informe-final";
+import type { RangoColorCalificacion } from "@/lib/domain/calificaciones";
+import {
+  formatearCalifFinalInforme,
+  formatearNotaInforme,
+  obtenerRangoColorIntenC1Input,
+  type ValorCalifFinal,
+  type ValorIntenC1,
+} from "@/lib/domain/informe-final";
 import type { InformeFinalCurso } from "@/lib/services/final-report";
 
 interface RowDraft {
@@ -19,6 +26,25 @@ interface RowDraft {
   trayectoria: string;
   califDefManual: string;
   observaciones: string;
+}
+
+function formatIntenDraftInit(val: ValorIntenC1): string {
+  if (val === null) return "";
+  if (val === "CI") return "CI";
+  return val.toFixed(2);
+}
+
+function intenInputColorClasses(rango: RangoColorCalificacion | "CI"): string {
+  if (rango === "CI" || rango === "ROJO") {
+    return "border-brand-alert/40 bg-brand-alert-soft/60 text-brand-alert-text font-semibold";
+  }
+  if (rango === "VERDE") {
+    return "border-brand-support/50 bg-brand-support-soft/70 text-brand-support-text font-semibold";
+  }
+  if (rango === "AZUL") {
+    return "border-brand-primary/40 bg-brand-primary-soft/70 text-brand-primary font-semibold";
+  }
+  return "border-[#E2E8F0] bg-white text-[#0F172A]";
 }
 
 export function InformeFinalClient({
@@ -44,8 +70,9 @@ export function InformeFinalClient({
     const map: Record<string, RowDraft> = {};
     for (const f of filas) {
       map[f.alumnoId] = {
-        intenC1: f.intenC1 !== null ? String(f.intenC1) : "",
-        califFinalManual: f.califFinalManual !== null ? String(f.califFinalManual) : "",
+        intenC1: formatIntenDraftInit(f.intenC1),
+        califFinalManual:
+          f.califFinalManual !== null ? f.califFinalManual.toFixed(2) : "",
         diciembre: f.diciembre !== null ? String(f.diciembre) : "",
         febrero: f.febrero !== null ? String(f.febrero) : "",
         trayectoria: f.trayectoria,
@@ -103,9 +130,18 @@ export function InformeFinalClient({
       if (!res.ok) {
         setError(
           res.error ??
-            "Error al guardar la fila. Verificá que las notas sean 1..10 en múltiplos de 0.25."
+            "Error al guardar la fila. En INTEN 1° CUATRIM ingresá CI o una nota 1..10 en múltiplos de 0.25."
         );
         return;
+      }
+      const trimmedInten = d.intenC1.trim();
+      if (/^c\.?i\.?$/i.test(trimmedInten)) {
+        updateDraft(alumnoId, { intenC1: "CI", califFinalManual: "" });
+      } else if (trimmedInten !== "") {
+        const num = Number(trimmedInten.replace(",", "."));
+        if (Number.isFinite(num)) {
+          updateDraft(alumnoId, { intenC1: num.toFixed(2) });
+        }
       }
       router.refresh();
     });
@@ -117,6 +153,11 @@ export function InformeFinalClient({
 
   const redClass = (n: number | null) =>
     n !== null && n < 7 ? "text-brand-alert-text font-semibold" : "text-[#0F172A] font-medium";
+
+  const califFinalClass = (v: ValorCalifFinal) =>
+    v === "CI" || (typeof v === "number" && v < 7)
+      ? "text-brand-alert-text font-semibold"
+      : "text-[#0F172A] font-medium";
 
   return (
     <div className="space-y-4">
@@ -327,42 +368,69 @@ export function InformeFinalClient({
                           {f.cuatrim2 !== null ? formatearNotaInforme(f.cuatrim2) : "—"}
                         </td>
                         <td className="px-1.5 py-1.5 text-center border-r border-[#E2E8F0]">
-                          <input
-                            type="number"
-                            step="0.25"
-                            min={1}
-                            max={10}
-                            aria-label={`Inten 1° Cuatrim ${f.apellido} ${f.nombre}`}
-                            value={d.intenC1}
-                            onChange={(e) =>
-                              updateDraft(f.alumnoId, { intenC1: e.target.value })
-                            }
-                            onBlur={() => handleSaveFila(f.alumnoId)}
-                            placeholder="—"
-                            className="w-14 rounded border border-[#E2E8F0] px-1.5 py-1 text-center text-xs tabular-nums"
-                          />
+                          {(() => {
+                            const rangoInten = obtenerRangoColorIntenC1Input(
+                              d.intenC1
+                            );
+                            return (
+                              <input
+                                type="text"
+                                maxLength={5}
+                                aria-label={`Inten 1° Cuatrim ${f.apellido} ${f.nombre}`}
+                                data-grade-color={rangoInten.toLowerCase()}
+                                value={d.intenC1}
+                                onChange={(e) =>
+                                  updateDraft(f.alumnoId, {
+                                    intenC1: e.target.value,
+                                  })
+                                }
+                                onBlur={() => handleSaveFila(f.alumnoId)}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") e.currentTarget.blur();
+                                }}
+                                placeholder="—"
+                                title="Ingresá CI (Continúa Intensificando) o nota 1 a 10 (.00, .25, .50, .75)"
+                                className={`w-16 rounded border px-1.5 py-1 text-center text-xs tabular-nums uppercase focus:border-brand-primary focus:outline-none ${intenInputColorClasses(
+                                  rangoInten
+                                )}`}
+                              />
+                            );
+                          })()}
                         </td>
                         <td className="px-1.5 py-1.5 text-center border-r border-[#E2E8F0]">
-                          <input
-                            type="number"
-                            step="0.25"
-                            min={1}
-                            max={10}
-                            aria-label={`Calif Final ${f.apellido} ${f.nombre}`}
-                            value={d.califFinalManual}
-                            onChange={(e) =>
-                              updateDraft(f.alumnoId, {
-                                califFinalManual: e.target.value,
-                              })
-                            }
-                            onBlur={() => handleSaveFila(f.alumnoId)}
-                            placeholder={
-                              formatearNotaInforme(f.califFinalCalculada) || "—"
-                            }
-                            className={`w-14 rounded border border-[#E2E8F0] px-1.5 py-1 text-center text-xs tabular-nums ${redClass(
-                              f.califFinal
-                            )}`}
-                          />
+                          {/^c\.?i\.?$/i.test(d.intenC1.trim()) ||
+                          f.califFinal === "CI" ? (
+                            <span
+                              data-testid={`calif-final-ci-${f.alumnoId}`}
+                              title="Continúa Intensificando"
+                              className="inline-flex w-16 items-center justify-center rounded border border-brand-alert/40 bg-brand-alert-soft/60 px-1.5 py-1 text-xs font-bold text-brand-alert-text"
+                            >
+                              CI
+                            </span>
+                          ) : (
+                            <input
+                              type="number"
+                              step="0.25"
+                              min={1}
+                              max={10}
+                              aria-label={`Calif Final ${f.apellido} ${f.nombre}`}
+                              value={d.califFinalManual}
+                              onChange={(e) =>
+                                updateDraft(f.alumnoId, {
+                                  califFinalManual: e.target.value,
+                                })
+                              }
+                              onBlur={() => handleSaveFila(f.alumnoId)}
+                              placeholder={
+                                formatearCalifFinalInforme(
+                                  f.califFinalCalculada
+                                ) || "—"
+                              }
+                              className={`w-16 rounded border border-[#E2E8F0] px-1.5 py-1 text-center text-xs tabular-nums placeholder:opacity-100 ${califFinalClass(
+                                f.califFinal
+                              )}`}
+                            />
+                          )}
                         </td>
                         <td className="px-1.5 py-1.5 text-center border-r border-[#E2E8F0]">
                           {f.aprobadoEnCursada ? (
@@ -518,40 +586,72 @@ export function InformeFinalClient({
                   <div className="grid grid-cols-2 gap-2 text-xs">
                     <div>
                       <label className="block text-[11px] text-[#475569]">
-                        Inten 1° Cuatrim
+                        Inten 1° Cuatrim (CI o 1–10)
                       </label>
-                      <input
-                        type="number"
-                        step="0.25"
-                        min={1}
-                        max={10}
-                        aria-label={`Mobile Inten 1° ${f.apellido} ${f.nombre}`}
-                        value={d?.intenC1 ?? ""}
-                        onChange={(e) =>
-                          updateDraft(f.alumnoId, { intenC1: e.target.value })
-                        }
-                        onBlur={() => handleSaveFila(f.alumnoId)}
-                        className="mt-0.5 w-full rounded border border-[#E2E8F0] px-2 py-1 tabular-nums"
-                      />
+                      {(() => {
+                        const rangoInten = obtenerRangoColorIntenC1Input(
+                          d?.intenC1 ?? ""
+                        );
+                        return (
+                          <input
+                            type="text"
+                            maxLength={5}
+                            aria-label={`Mobile Inten 1° ${f.apellido} ${f.nombre}`}
+                            data-grade-color={rangoInten.toLowerCase()}
+                            value={d?.intenC1 ?? ""}
+                            onChange={(e) =>
+                              updateDraft(f.alumnoId, {
+                                intenC1: e.target.value,
+                              })
+                            }
+                            onBlur={() => handleSaveFila(f.alumnoId)}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") e.currentTarget.blur();
+                            }}
+                            placeholder="—"
+                            className={`mt-0.5 w-full rounded border px-2 py-1 tabular-nums uppercase focus:border-brand-primary focus:outline-none ${intenInputColorClasses(
+                              rangoInten
+                            )}`}
+                          />
+                        );
+                      })()}
                     </div>
                     <div>
                       <label className="block text-[11px] text-[#475569]">
-                        Calif. Final ({formatearNotaInforme(f.califFinal) || "—"})
+                        Calif. Final (
+                        {formatearCalifFinalInforme(f.califFinal) || "—"})
                       </label>
-                      <input
-                        type="number"
-                        step="0.25"
-                        min={1}
-                        max={10}
-                        aria-label={`Mobile Calif Final ${f.apellido} ${f.nombre}`}
-                        value={d?.califFinalManual ?? ""}
-                        onChange={(e) =>
-                          updateDraft(f.alumnoId, { califFinalManual: e.target.value })
-                        }
-                        onBlur={() => handleSaveFila(f.alumnoId)}
-                        placeholder={formatearNotaInforme(f.califFinalCalculada) || "—"}
-                        className="mt-0.5 w-full rounded border border-[#E2E8F0] px-2 py-1 tabular-nums"
-                      />
+                      {/^c\.?i\.?$/i.test((d?.intenC1 ?? "").trim()) ||
+                      f.califFinal === "CI" ? (
+                        <div
+                          data-testid={`mobile-calif-final-ci-${f.alumnoId}`}
+                          className="mt-0.5 flex w-full items-center justify-center rounded border border-brand-alert/40 bg-brand-alert-soft/60 px-2 py-1 font-bold text-brand-alert-text"
+                        >
+                          CI
+                        </div>
+                      ) : (
+                        <input
+                          type="number"
+                          step="0.25"
+                          min={1}
+                          max={10}
+                          aria-label={`Mobile Calif Final ${f.apellido} ${f.nombre}`}
+                          value={d?.califFinalManual ?? ""}
+                          onChange={(e) =>
+                            updateDraft(f.alumnoId, {
+                              califFinalManual: e.target.value,
+                            })
+                          }
+                          onBlur={() => handleSaveFila(f.alumnoId)}
+                          placeholder={
+                            formatearCalifFinalInforme(f.califFinalCalculada) ||
+                            "—"
+                          }
+                          className={`mt-0.5 w-full rounded border border-[#E2E8F0] px-2 py-1 tabular-nums placeholder:opacity-100 ${califFinalClass(
+                            f.califFinal
+                          )}`}
+                        />
+                      )}
                     </div>
                   </div>
                 </div>

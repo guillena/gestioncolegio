@@ -28,10 +28,22 @@ test.describe("Sección Alumnos: archivado, recuperación y eliminación definit
     const match = page.url().match(/\/cursos\/([^/]+)\/alumnos$/);
     const adminCursoId = match![1];
 
-    // Verificar explicación breve de alumno archivado
+    // Verificar explicación breve de alumno archivado y botones de solo icono con tooltip en Alumnos
     await expect(page.getByTestId("archivados-explicacion")).toContainText(
       "Se oculta de Asistencias, Calificaciones e Informe Final sin borrar su historial"
     );
+    const btnToggleArchivados = page.getByTestId("btn-toggle-archivados");
+    const btnImportarAlumnos = page.getByTestId("btn-importar-alumnos");
+    const btnAgregarAlumnos = page.getByTestId("btn-agregar-alumno");
+    await expect(btnToggleArchivados).toHaveText("");
+    await expect(btnImportarAlumnos).toHaveText("");
+    await expect(btnAgregarAlumnos).toHaveText("");
+    await btnToggleArchivados.hover();
+    await expect(page.getByRole("tooltip")).toContainText("Mostrar archivados (");
+    await btnImportarAlumnos.hover();
+    await expect(page.getByRole("tooltip")).toHaveText("Importar alumnos");
+    await btnAgregarAlumnos.hover();
+    await expect(page.getByRole("tooltip")).toHaveText("Agregar alumno");
 
     // 2. Dar de alta 3 alumnos de prueba desde la sección Alumnos
     const ap1 = `ZetaUno_${tag}`;

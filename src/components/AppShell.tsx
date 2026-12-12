@@ -14,6 +14,7 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Settings,
+  TrendingUp,
   UserCircle,
   X,
 } from "lucide-react";
@@ -25,6 +26,7 @@ const navItems = [
   { href: "/", label: "Inicio", icon: LayoutDashboard },
   { href: "/asistencias", label: "Asistencias", icon: CalendarCheck2 },
   { href: "/calificaciones", label: "Calificaciones", icon: ClipboardCheck },
+  { href: "/trayectoria", label: "Trayectoria", icon: TrendingUp },
   { href: "/informe-final", label: "Informe Final", icon: FileText },
   { href: "/configuracion", label: "Configuración", icon: Settings },
 ];
@@ -128,6 +130,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       return (
         pathname === "/calificaciones" ||
         /^\/cursos\/[^/]+\/calificaciones(\/|$)/.test(pathname)
+      );
+    }
+    if (href === "/trayectoria") {
+      return (
+        pathname === "/trayectoria" ||
+        /^\/cursos\/[^/]+\/alumnos\/[^/]+\/trayectoria(\/|$)/.test(pathname)
       );
     }
     if (href === "/informe-final") {

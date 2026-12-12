@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import {
@@ -10,6 +11,7 @@ import {
   Info,
   Pencil,
   Trash2,
+  TrendingUp,
   UserPlus,
 } from "lucide-react";
 import {
@@ -22,6 +24,7 @@ import {
 } from "@/app/actions";
 import { CrudModal } from "@/components/CrudModal";
 import { ImportarAlumnosModal } from "@/components/ImportarAlumnosModal";
+import { TooltipIconButton } from "@/components/TooltipIconButton";
 import type { AlumnoCursoItem } from "@/lib/services/students";
 
 export function AlumnosCursoClient({
@@ -174,41 +177,33 @@ export function AlumnosCursoClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            data-testid="btn-toggle-archivados"
-            onClick={() => setMostrarArchivados((prev) => !prev)}
-            className={`inline-flex items-center justify-center gap-2 rounded-lg border px-3.5 py-2 text-sm font-medium transition-colors tabular-nums ${
+          <TooltipIconButton
+            testId="btn-toggle-archivados"
+            label={
               mostrarArchivados
-                ? "border-brand-primary bg-brand-primary-soft text-brand-primary"
-                : "border-[#E2E8F0] bg-white text-[#475569] hover:border-brand-primary hover:text-brand-primary"
-            }`}
-          >
-            <Archive className="h-4 w-4" />
-            <span>
-              {mostrarArchivados
                 ? `Ocultar archivados (${archivados.length})`
-                : `Mostrar archivados (${archivados.length})`}
-            </span>
-          </button>
+                : `Mostrar archivados (${archivados.length})`
+            }
+            icon={<Archive className="h-4 w-4" />}
+            pressed={mostrarArchivados}
+            variant={mostrarArchivados ? "active" : "default"}
+            onClick={() => setMostrarArchivados((prev) => !prev)}
+          />
 
-          <button
-            type="button"
+          <TooltipIconButton
+            testId="btn-importar-alumnos"
+            label="Importar alumnos"
+            icon={<FileSpreadsheet className="h-4 w-4" />}
             onClick={() => setImportModalOpen(true)}
-            className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-medium text-[#475569] hover:border-brand-primary hover:text-brand-primary transition-colors"
-          >
-            <FileSpreadsheet className="h-4 w-4" />
-            <span>Importar alumnos</span>
-          </button>
+          />
 
-          <button
-            type="button"
+          <TooltipIconButton
+            testId="btn-agregar-alumno"
+            label="Agregar alumno"
+            icon={<UserPlus className="h-4 w-4" />}
+            variant="solid-primary"
             onClick={openCreateModal}
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-primary px-3.5 py-2 text-sm font-medium text-white hover:bg-brand-primary-hover transition-colors"
-          >
-            <UserPlus className="h-4 w-4" />
-            <span>Agregar alumno</span>
-          </button>
+          />
         </div>
       </div>
 
@@ -349,6 +344,16 @@ export function AlumnosCursoClient({
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  <Link
+                    href={`/cursos/${cursoId}/alumnos/${al.id}/trayectoria`}
+                    data-testid={`btn-trayectoria-${al.id}`}
+                    aria-label={`Ver trayectoria de ${nombreCompleto}`}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-brand-primary/30 bg-brand-primary-soft/50 px-2.5 py-1.5 text-xs font-semibold text-brand-primary hover:bg-brand-primary-soft transition-colors"
+                  >
+                    <TrendingUp className="h-3.5 w-3.5" />
+                    <span>Trayectoria</span>
+                  </Link>
+
                   <button
                     type="button"
                     disabled={isPending}

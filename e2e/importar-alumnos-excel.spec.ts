@@ -47,8 +47,12 @@ test.describe("Importación de alumnos desde Excel (.xlsx)", () => {
     await cursoSeed.getByRole("link").click();
     await expect(page).toHaveURL(/\/asistencias$/, { timeout: 15000 });
 
-    // Abrir modal Importar alumnos
-    await page.getByRole("button", { name: "Importar alumnos" }).click();
+    // Abrir modal Importar alumnos (verificando icono sin texto visible y tooltip al posarse encima)
+    const btnImportarAsist = page.getByTestId("btn-importar-alumnos");
+    await expect(btnImportarAsist).toHaveText("");
+    await btnImportarAsist.hover();
+    await expect(page.getByRole("tooltip")).toHaveText("Importar alumnos");
+    await btnImportarAsist.click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
     await expect(dialog).toContainText("un solo curso");
@@ -94,15 +98,21 @@ test.describe("Importación de alumnos desde Excel (.xlsx)", () => {
       page.locator(`text=Imp-${tag}, Valentina Editada >> visible=true`).first()
     ).toBeVisible({ timeout: 10000 });
 
-    // Verificar visibilidad y botón Importar alumnos también en Calificaciones
+    // Verificar visibilidad y botones icono con tooltip para Importar alumnos y Agregar alumno en Calificaciones
     await page
       .getByRole("navigation", { name: "Secciones del curso" })
       .getByRole("link", { name: "Calificaciones", exact: true })
       .click();
     await expect(page).toHaveURL(/\/calificaciones$/, { timeout: 15000 });
-    await expect(
-      page.getByRole("button", { name: "Importar alumnos" })
-    ).toBeVisible();
+    const btnImportarCalif = page.getByTestId("btn-importar-alumnos");
+    const btnAgregarCalif = page.getByTestId("btn-agregar-alumno");
+    await expect(btnImportarCalif).toBeVisible();
+    await expect(btnImportarCalif).toHaveText("");
+    await expect(btnAgregarCalif).toHaveText("");
+    await btnImportarCalif.hover();
+    await expect(page.getByRole("tooltip")).toHaveText("Importar alumnos");
+    await btnAgregarCalif.hover();
+    await expect(page.getByRole("tooltip")).toHaveText("Agregar alumno");
     await expect(
       page.locator(`text=Imp-${tag}, Valentina Editada >> visible=true`).first()
     ).toBeVisible({ timeout: 10000 });

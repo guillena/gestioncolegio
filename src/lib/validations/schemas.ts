@@ -174,9 +174,25 @@ export const calificacionCuatrimestreManualSchema = z.object({
   nota: notaOpcionalCuarto,
 });
 
+const intenC1Schema = z
+  .union([z.string(), z.number(), z.null(), z.undefined()])
+  .transform((v): number | "CI" | null => {
+    if (v === null || v === undefined) return null;
+    if (typeof v === "number") return v;
+    const trimmed = v.trim();
+    if (trimmed === "") return null;
+    if (/^c\.?i\.?$/i.test(trimmed)) return "CI";
+    const parsed = Number(trimmed.replace(",", "."));
+    return parsed;
+  })
+  .refine(
+    (val) => val === null || val === "CI" || esNotaCuartoValida(val),
+    "Debe ingresar CI o una nota entre 1 y 10 con decimales .00, .25, .50 o .75"
+  );
+
 export const informeFinalAlumnoSchema = z.object({
   alumnoId: z.string().trim().min(1, "El alumno es obligatorio"),
-  intenC1: notaOpcionalCuarto,
+  intenC1: intenC1Schema,
   califFinalManual: notaOpcionalCuarto,
   diciembre: notaOpcionalCuarto,
   febrero: notaOpcionalCuarto,

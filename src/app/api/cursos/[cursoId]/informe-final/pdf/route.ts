@@ -2,8 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 import { getServerSession } from "@/lib/auth-server";
+import { obtenerRangoColorCalificacion } from "@/lib/domain/calificaciones";
 import { formatFechaArgentina, toIsoDate } from "@/lib/domain/ciclo-lectivo";
-import { formatearNotaInforme } from "@/lib/domain/informe-final";
+import {
+  formatearCalifFinalInforme,
+  formatearIntenC1Informe,
+  formatearNotaInforme,
+} from "@/lib/domain/informe-final";
 import { obtenerInformeFinalCurso } from "@/lib/services/final-report";
 
 export const dynamic = "force-dynamic";
@@ -110,8 +115,8 @@ export async function GET(
     formatearNotaInforme(f.cuatrim1),
     f.infInterm2,
     formatearNotaInforme(f.cuatrim2),
-    formatearNotaInforme(f.intenC1),
-    formatearNotaInforme(f.califFinal),
+    formatearIntenC1Informe(f.intenC1),
+    formatearCalifFinalInforme(f.califFinal),
     f.aprobadoEnCursada ? "———" : formatearNotaInforme(f.diciembre),
     f.aprobadoEnCursada ? "———" : formatearNotaInforme(f.febrero),
     f.trayectoria,
@@ -176,8 +181,26 @@ export async function GET(
         data.cell.styles.fontStyle = "bold";
       }
       if (data.column.index === 5) checkRed(fila.cuatrim2);
-      if (data.column.index === 6) checkRed(fila.intenC1);
-      if (data.column.index === 7) checkRed(fila.califFinal);
+      if (data.column.index === 6) {
+        if (fila.intenC1 === "CI") {
+          data.cell.styles.textColor = [185, 28, 28];
+          data.cell.styles.fontStyle = "bold";
+        } else if (typeof fila.intenC1 === "number") {
+          const rango = obtenerRangoColorCalificacion(fila.intenC1);
+          data.cell.styles.fontStyle = "bold";
+          if (rango === "ROJO") data.cell.styles.textColor = [185, 28, 28];
+          else if (rango === "VERDE") data.cell.styles.textColor = [47, 93, 10];
+          else if (rango === "AZUL") data.cell.styles.textColor = [10, 88, 168];
+        }
+      }
+      if (data.column.index === 7) {
+        if (fila.califFinal === "CI") {
+          data.cell.styles.textColor = [185, 28, 28];
+          data.cell.styles.fontStyle = "bold";
+        } else {
+          checkRed(fila.califFinal);
+        }
+      }
       if (data.column.index === 8 && !fila.aprobadoEnCursada) checkRed(fila.diciembre);
       if (data.column.index === 9 && !fila.aprobadoEnCursada) checkRed(fila.febrero);
       if (data.column.index === 11) checkRed(fila.califDef);

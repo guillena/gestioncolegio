@@ -62,6 +62,7 @@ export function deducirCuatrimestre(
 }
 
 export const LIMITE_FECHAS_RESUMIDAS_ASISTENCIA = 4;
+export const PASO_DESPLAZAMIENTO_FECHAS_ASISTENCIA = 2;
 
 export function obtenerHoyArgentinaIso(now: Date = new Date()): string {
   return new Intl.DateTimeFormat("sv-SE", {
@@ -87,6 +88,130 @@ export function seleccionarFechasResumidasAsistencia(
     return fechasHastaHoy.slice(-limite);
   }
   return fechas.slice(0, limite);
+}
+
+export interface VentanaFechasAsistencia {
+  fechasVisibles: string[];
+  inicio: number;
+  inicioPorDefecto: number;
+  anterioresOcultas: number;
+  siguientesOcultas: number;
+  hayMasFechas: boolean;
+  esVentanaInicial: boolean;
+}
+
+/**
+ * Calcula la ventana deslizante de fechas para Asistencias:
+ * - Si `inicioOverride === null`, usa la selección inicial por defecto (`<= hoy`, hasta `limite` fechas).
+ * - Si `inicioOverride !== null`, toma un bloque de `limite` fechas desde ese índice (con clamp seguro).
+ */
+export function calcularVentanaFechasAsistencia(params: {
+  fechas: string[];
+  hoyIso: string;
+  inicioOverride?: number | null;
+  limite?: number;
+}): VentanaFechasAsistencia {
+  const {
+    fechas,
+    hoyIso,
+    inicioOverride = null,
+    limite = LIMITE_FECHAS_RESUMIDAS_ASISTENCIA,
+  } = params;
+
+  const total = fechas.length;
+  if (total === 0 || limite <= 0) {
+    return {
+      fechasVisibles: [],
+      inicio: 0,
+      inicioPorDefecto: 0,
+      anterioresOcultas: 0,
+      siguientesOcultas: 0,
+      hayMasFechas: false,
+      esVentanaInicial: true,
+    };
+  }
+
+  if (total <= limite) {
+    return {
+      fechasVisibles: fechas,
+      inicio: 0,
+      inicioPorDefecto: 0,
+      anterioresOcultas: 0,
+      siguientesOcultas: 0,
+      hayMasFechas: false,
+      esVentanaInicial: true,
+    };
+  }
+
+  const hoy = hoyIso.slice(0, 10);
+  const countHastaHoy = fechas.filter((f) => f <= hoy).length;
+  const maxInicio = Math.max(0, total - limite);
+
+  const inicioPorDefecto =
+    countHastaHoy === 0
+      ? 0
+      : Math.max(0, Math.min(countHastaHoy - limite, maxInicio));
+
+  if (inicioOverride === null) {
+    const iniciales = seleccionarFechasResumidasAsistencia(
+      fechas,
+      hoyIso,
+      limite
+    );
+    const inicioReal = Math.max(0, fechas.indexOf(iniciales[0]));
+    const finExclusivo = inicioReal + iniciales.length;
+    return {
+      fechasVisibles: iniciales,
+      inicio: inicioReal,
+      inicioPorDefecto,
+      anterioresOcultas: inicioReal,
+      siguientesOcultas: Math.max(0, total - finExclusivo),
+      hayMasFechas: total > iniciales.length,
+      esVentanaInicial: true,
+    };
+  }
+
+  const inicio = Math.max(0, Math.min(inicioOverride, maxInicio));
+  const fechasVisibles = fechas.slice(inicio, inicio + limite);
+  const esMismaQueDefecto =
+    (countHastaHoy === 0 || countHastaHoy >= limite) &&
+    inicio === inicioPorDefecto;
+
+  return {
+    fechasVisibles,
+    inicio,
+    inicioPorDefecto,
+    anterioresOcultas: inicio,
+    siguientesOcultas: Math.max(0, total - (inicio + fechasVisibles.length)),
+    hayMasFechas: total > fechasVisibles.length,
+    esVentanaInicial: esMismaQueDefecto,
+  };
+}
+
+/**
+ * Desplaza el índice de inicio de la ventana de fechas de a `paso` (por defecto 2),
+ * asegurando no salir de los límites `[0, total - limite]`.
+ */
+export function desplazarIndiceVentanaAsistencia(params: {
+  totalFechas: number;
+  inicioActual: number;
+  direccion: "anterior" | "siguiente";
+  paso?: number;
+  limite?: number;
+}): number {
+  const {
+    totalFechas,
+    inicioActual,
+    direccion,
+    paso = PASO_DESPLAZAMIENTO_FECHAS_ASISTENCIA,
+    limite = LIMITE_FECHAS_RESUMIDAS_ASISTENCIA,
+  } = params;
+
+  const maxInicio = Math.max(0, totalFechas - limite);
+  if (direccion === "anterior") {
+    return Math.max(0, inicioActual - paso);
+  }
+  return Math.min(maxInicio, inicioActual + paso);
 }
 
 /**

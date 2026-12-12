@@ -1,13 +1,20 @@
 import {
   NOTA_APROBACION,
+  esNotaCuartoValida,
+  obtenerRangoColorCalificacion,
   obtenerValoracionIntermedia,
+  type RangoColorCalificacion,
   type ValoracionIntermedia,
 } from "@/lib/domain/calificaciones";
 
 export type { ValoracionIntermedia };
 
+export type ValorIntenC1 = number | "CI" | null;
+export type ValorCalifFinal = number | "CI" | null;
+
 export interface DatosCierreAlumno {
-  intenC1: number | null;
+  intenC1: ValorIntenC1;
+  intenC1Continua?: boolean;
   califFinalManual: number | null;
   diciembre: number | null;
   febrero: number | null;
@@ -25,9 +32,9 @@ export interface FilaInformeFinalCalculada {
   cuatrim1: number | null;
   infInterm2: ValoracionIntermedia;
   cuatrim2: number | null;
-  intenC1: number | null;
-  califFinalCalculada: number | null;
-  califFinal: number | null;
+  intenC1: ValorIntenC1;
+  califFinalCalculada: ValorCalifFinal;
+  califFinal: ValorCalifFinal;
   califFinalManual: number | null;
   aprobadoEnCursada: boolean;
   diciembre: number | null;
@@ -50,6 +57,39 @@ export function formatearNotaInforme(nota: number | null): string {
   if (nota === null) return "";
   if (Number.isInteger(nota)) return String(nota);
   return nota.toFixed(2).replace(".", ",");
+}
+
+export function formatearIntenC1Informe(valor: ValorIntenC1): string {
+  if (valor === null) return "";
+  if (valor === "CI") return "CI";
+  return formatearNotaInforme(valor);
+}
+
+/**
+ * Formatea CALIF. FINAL siempre con dos decimales exactos (ej. "8,00" o "7,63"),
+ * o "CI" cuando continúa intensificando.
+ */
+export function formatearCalifFinalInforme(valor: ValorCalifFinal): string {
+  if (valor === null) return "";
+  if (valor === "CI") return "CI";
+  return valor.toFixed(2).replace(".", ",");
+}
+
+/**
+ * Analiza un texto de entrada de INTEN 1° CUATRIM para determinar su rango cromático:
+ * - "CI" -> "CI"
+ * - número válido 1..10 en múltiplos de 0.25 -> "ROJO" (<4), "VERDE" (4 a <7) o "AZUL" (7 a 10)
+ * - vacío o inválido -> "NEUTRO"
+ */
+export function obtenerRangoColorIntenC1Input(
+  raw: string
+): RangoColorCalificacion | "CI" {
+  const trimmed = raw.trim();
+  if (!trimmed) return "NEUTRO";
+  if (/^c\.?i\.?$/i.test(trimmed)) return "CI";
+  const num = Number(trimmed.replace(",", "."));
+  if (!esNotaCuartoValida(num)) return "NEUTRO";
+  return obtenerRangoColorCalificacion(num);
 }
 
 export function calcularFilaInformeFinal(params: {
@@ -77,7 +117,13 @@ export function calcularFilaInformeFinal(params: {
     cierre,
   } = params;
 
-  const intenC1 = cierre?.intenC1 ?? null;
+  const intenC1: ValorIntenC1 =
+    cierre?.intenC1 === "CI" || cierre?.intenC1Continua
+      ? "CI"
+      : typeof cierre?.intenC1 === "number"
+        ? cierre.intenC1
+        : null;
+
   const califFinalManual = cierre?.califFinalManual ?? null;
   const diciembre = cierre?.diciembre ?? null;
   const febrero = cierre?.febrero ?? null;
@@ -88,27 +134,25 @@ export function calcularFilaInformeFinal(params: {
   const infInterm1 = valoracionIntermedia(cuatrim1);
   const infInterm2 = valoracionIntermedia(cuatrim2);
 
-  // Nota aprobada de C1: directa (>=7) o recuperada en intensificación de C1 (>=7)
-  const notaAprobadaC1 =
-    cuatrim1 !== null && cuatrim1 >= NOTA_APROBACION
-      ? cuatrim1
-      : intenC1 !== null && intenC1 >= NOTA_APROBACION
-        ? intenC1
-        : null;
+  let califFinalCalculada: ValorCalifFinal = null;
+  if (intenC1 === "CI") {
+    califFinalCalculada = "CI";
+  } else {
+    const notaBaseC1 = typeof intenC1 === "number" ? intenC1 : cuatrim1;
+    if (notaBaseC1 !== null && cuatrim2 !== null) {
+      califFinalCalculada =
+        Math.round(((notaBaseC1 + cuatrim2) / 2) * 100) / 100;
+    }
+  }
 
-  const notaAprobadaC2 =
-    cuatrim2 !== null && cuatrim2 >= NOTA_APROBACION ? cuatrim2 : null;
+  const califFinal: ValorCalifFinal =
+    califFinalManual !== null ? califFinalManual : califFinalCalculada;
 
-  const califFinalCalculada =
-    notaAprobadaC1 !== null && notaAprobadaC2 !== null
-      ? Math.round(((notaAprobadaC1 + notaAprobadaC2) / 2) * 100) / 100
-      : null;
-
-  const califFinal = califFinalManual ?? califFinalCalculada;
-  const aprobadoEnCursada = califFinal !== null && califFinal >= NOTA_APROBACION;
+  const aprobadoEnCursada =
+    typeof califFinal === "number" && califFinal >= NOTA_APROBACION;
 
   let califDefCalculada: number | null = null;
-  if (califFinal !== null) {
+  if (typeof califFinal === "number" && califFinal >= NOTA_APROBACION) {
     califDefCalculada = califFinal;
   } else if (diciembre !== null && diciembre >= NOTA_APROBACION) {
     califDefCalculada = diciembre;

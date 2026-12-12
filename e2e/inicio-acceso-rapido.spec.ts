@@ -21,12 +21,21 @@ test.describe("Inicio simplificado, selector de curso y Configuración", () => {
     });
     expect(regRes.ok()).toBeTruthy();
 
-    // 1. Verificar Inicio minimalista con 4 botones y card de Notificaciones
+    // 1. Verificar Inicio minimalista con 4 botones pedagógicos, rueda de Configuración con tooltip y card de Notificaciones
     await page.goto("/");
     await expect(page.getByTestId("inicio-btn-asistencias")).toBeVisible();
     await expect(page.getByTestId("inicio-btn-calificaciones")).toBeVisible();
+    await expect(page.getByTestId("inicio-btn-trayectoria")).toBeVisible();
     await expect(page.getByTestId("inicio-btn-informe-final")).toBeVisible();
-    await expect(page.getByTestId("inicio-btn-configuracion")).toBeVisible();
+
+    const btnConfig = page.getByTestId("inicio-btn-configuracion");
+    await expect(btnConfig).toBeVisible();
+    await expect(btnConfig).toHaveText("");
+    if (test.info().project.name !== "mobile") {
+      await btnConfig.hover();
+      await expect(page.getByRole("tooltip")).toHaveText("Configuración");
+    }
+
     await expect(page.getByTestId("card-notificaciones")).toBeVisible();
     await expect(page.getByTestId("notificaciones-vacias")).toBeVisible();
 

@@ -93,6 +93,19 @@ export async function obtenerInformeFinalCurso(
     (c) => deducirCuatrimestre(c.fecha, curso.cicloLectivo) === 2
   );
 
+  // Leer flag intenC1Continua vía SQL parametrizado para compatibilidad en caliente
+  const continuaRows = await prisma.$queryRaw<
+    { alumnoId: string; intenC1Continua: boolean }[]
+  >`
+    SELECT ifa."alumnoId", ifa."intenC1Continua"
+    FROM "InformeFinalAlumno" ifa
+    INNER JOIN "Alumno" a ON a."id" = ifa."alumnoId"
+    WHERE a."cursoId" = ${cursoId}
+  `;
+  const continuaPorAlumno = new Map<string, boolean>(
+    continuaRows.map((r) => [r.alumnoId, Boolean(r.intenC1Continua)])
+  );
+
   const filas: FilaInformeFinalCalculada[] = curso.alumnos.map((al) => {
     const notasC1: number[] = [];
     for (const c of contenidosC1) {
@@ -144,7 +157,12 @@ export async function obtenerInformeFinalCurso(
       inasC1,
       inasC2,
       clasesEfectivas,
-      cierre: al.informeFinal,
+      cierre: al.informeFinal
+        ? {
+            ...al.informeFinal,
+            intenC1Continua: continuaPorAlumno.get(al.id) ?? false,
+          }
+        : null,
     });
   });
 
@@ -187,11 +205,15 @@ export async function actualizarCursoInformeMeta(
 export async function guardarInformeFinalAlumno(usuarioId: string, input: unknown) {
   const data = informeFinalAlumnoSchema.parse(input);
   await assertAlumnoOwnership(data.alumnoId, usuarioId);
-  return prisma.informeFinalAlumno.upsert({
+
+  const esCi = data.intenC1 === "CI";
+  const intenNum = typeof data.intenC1 === "number" ? data.intenC1 : null;
+
+  const saved = await prisma.informeFinalAlumno.upsert({
     where: { alumnoId: data.alumnoId },
     update: {
-      intenC1: data.intenC1,
-      califFinalManual: data.califFinalManual,
+      intenC1: intenNum,
+      califFinalManual: esCi ? null : data.califFinalManual,
       diciembre: data.diciembre,
       febrero: data.febrero,
       trayectoria: data.trayectoria,
@@ -200,8 +222,8 @@ export async function guardarInformeFinalAlumno(usuarioId: string, input: unknow
     },
     create: {
       alumnoId: data.alumnoId,
-      intenC1: data.intenC1,
-      califFinalManual: data.califFinalManual,
+      intenC1: intenNum,
+      califFinalManual: esCi ? null : data.califFinalManual,
       diciembre: data.diciembre,
       febrero: data.febrero,
       trayectoria: data.trayectoria,
@@ -209,4 +231,12 @@ export async function guardarInformeFinalAlumno(usuarioId: string, input: unknow
       observaciones: data.observaciones,
     },
   });
+
+  await prisma.$executeRaw`
+    UPDATE "InformeFinalAlumno"
+    SET "intenC1Continua" = ${esCi}
+    WHERE "alumnoId" = ${data.alumnoId}
+  `;
+
+  return saved;
 }

@@ -29,6 +29,7 @@ import {
 import { EstructuraContenidosModal } from "@/components/EstructuraContenidosModal";
 import { ImportarAlumnosModal } from "@/components/ImportarAlumnosModal";
 import { StickyScrollTable } from "@/components/StickyScrollTable";
+import { TooltipIconButton } from "@/components/TooltipIconButton";
 import {
   obtenerRangoColorCalificacion,
   obtenerRangoColorIntermedio,
@@ -549,53 +550,40 @@ export function CalificacionesClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            data-testid="toggle-promedio"
-            aria-pressed={mostrarPromedio}
-            onClick={() => setMostrarPromedio((prev) => !prev)}
-            className={`inline-flex items-center justify-center gap-2 rounded-lg border px-3.5 py-2 text-sm font-medium transition-colors ${
-              mostrarPromedio
-                ? "border-brand-primary bg-brand-primary-soft text-brand-primary"
-                : "border-[#E2E8F0] bg-white text-[#475569] hover:border-brand-primary hover:text-brand-primary"
-            }`}
-          >
-            {mostrarPromedio ? (
-              <>
+          <TooltipIconButton
+            testId="toggle-promedio"
+            label={mostrarPromedio ? "Ocultar promedio" : "Mostrar promedio"}
+            icon={
+              mostrarPromedio ? (
                 <EyeOff className="h-4 w-4" />
-                Ocultar promedio
-              </>
-            ) : (
-              <>
+              ) : (
                 <Eye className="h-4 w-4" />
-                Mostrar promedio
-              </>
-            )}
-          </button>
-          <button
-            type="button"
+              )
+            }
+            pressed={mostrarPromedio}
+            variant={mostrarPromedio ? "active" : "default"}
+            onClick={() => setMostrarPromedio((prev) => !prev)}
+          />
+          <TooltipIconButton
+            testId="btn-ver-estructura"
+            label="Ver estructura"
+            icon={<FolderTree className="h-4 w-4" />}
             onClick={() => setEstructuraModalOpen(true)}
-            className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-medium text-[#475569] hover:border-brand-primary hover:text-brand-primary transition-colors"
-          >
-            <FolderTree className="h-4 w-4" />
-            Ver estructura
-          </button>
-          <button
-            type="button"
+          />
+          <TooltipIconButton
+            testId="btn-importar-alumnos"
+            label="Importar alumnos"
+            icon={<FileSpreadsheet className="h-4 w-4" />}
             onClick={() => setImportModalOpen(true)}
-            className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-medium text-[#475569] hover:border-brand-primary hover:text-brand-primary transition-colors"
-          >
-            <FileSpreadsheet className="h-4 w-4" />
-            Importar alumnos
-          </button>
-          <button
-            type="button"
+          />
+          <TooltipIconButton
+            testId="btn-agregar-alumno"
+            label="Agregar alumno"
+            icon={<UserPlus className="h-4 w-4" />}
+            pressed={showAddAlumno}
+            variant={showAddAlumno ? "active" : "outline-primary"}
             onClick={() => setShowAddAlumno((prev) => !prev)}
-            className="inline-flex items-center justify-center gap-2 rounded-lg border border-brand-primary px-3.5 py-2 text-sm font-medium text-brand-primary hover:bg-brand-primary-soft"
-          >
-            <UserPlus className="h-4 w-4" />
-            Agregar alumno
-          </button>
+          />
           <button
             type="button"
             onClick={() => {
@@ -909,14 +897,6 @@ export function CalificacionesClient({
           </div>
         </form>
       )}
-
-      {/* Ayuda de regla de calificación */}
-      <p className="text-xs text-[#475569] px-1">
-        Notas válidas: <strong>1 a 10</strong> con decimales <strong>.00, .25, .50 o .75</strong>. Colores:{" "}
-        <strong className="text-brand-alert-text">&lt; 4 rojo</strong> (TED),{" "}
-        <strong className="text-brand-support-text">4 a &lt; 7 verde</strong> (TEP),{" "}
-        <strong className="text-brand-primary">7 a 10 azul</strong> (TEA). Calificación C1/C2: nota máxima si todas son ≥ 7 o mínima (vacíos = 0) si alguna es &lt; 7; editable manualmente.
-      </p>
 
       {/* Grilla Principal Alumno × Contenidos (siempre muestra los alumnos aunque haya 0 contenidos) */}
       {grilla.alumnos.length === 0 ? (

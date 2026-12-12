@@ -168,6 +168,26 @@ describe("Servicio final-report", () => {
     expect(fila.porcentajeAsistencia).toBe(90);
     expect(fila.observaciones).toBe("Excelente progreso");
 
+    // Verificar CI en INTEN 1° CUATRIM -> propaga CI a CALIF. FINAL y deshabilita aprobadoEnCursada
+    await guardarInformeFinalAlumno(usuarioId, {
+      alumnoId: al.id,
+      intenC1: "ci",
+      observaciones: "Continúa intensificando C1",
+    });
+    const informeConCi = await obtenerInformeFinalCurso(usuarioId, curso.id);
+    const filaCi = informeConCi!.filas.find((f) => f.alumnoId === al.id)!;
+    expect(filaCi.intenC1).toBe("CI");
+    expect(filaCi.califFinal).toBe("CI");
+    expect(filaCi.aprobadoEnCursada).toBe(false);
+    expect(filaCi.califDef).toBeNull();
+
+    // Restaurar nota numérica 7 en INTEN 1° CUATRIM
+    await guardarInformeFinalAlumno(usuarioId, {
+      alumnoId: al.id,
+      intenC1: 7,
+      observaciones: "Excelente progreso",
+    });
+
     // Verificar TED cuando Calificación C1 es < 4 y propagación de override manual cuatrimestral
     const alTed = await crearAlumno(usuarioId, {
       cursoId: curso.id,

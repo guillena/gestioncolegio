@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { aNumeroRomano } from "@/lib/domain/romanos";
 import {
+  calcularVentanaFechasAsistencia,
   deducirCuatrimestre,
+  desplazarIndiceVentanaAsistencia,
   generarFechasCursada,
   seleccionarFechasResumidasAsistencia,
 } from "@/lib/domain/ciclo-lectivo";
@@ -97,6 +99,78 @@ describe("Ciclo Lectivo: deducción de cuatrimestre y fechas de cursada", () => 
       "2026-06-23",
       "2026-06-30",
     ]);
+  });
+
+  it("calcula ventana deslizante de 4 fechas y permite desplazarse de a 2 hacia anteriores y siguientes con clamp en bordes", () => {
+    const martesC1 = generarFechasCursada(ciclo2026, 1, [2]); // 18 fechas (índices 0..17)
+
+    // Posición inicial en 2026-05-20 -> índices 8..11 (28/04, 05/05, 12/05, 19/05)
+    const inicial = calcularVentanaFechasAsistencia({
+      fechas: martesC1,
+      hoyIso: "2026-05-20",
+    });
+    expect(inicial.inicio).toBe(8);
+    expect(inicial.fechasVisibles).toEqual([
+      "2026-04-28",
+      "2026-05-05",
+      "2026-05-12",
+      "2026-05-19",
+    ]);
+    expect(inicial.anterioresOcultas).toBe(8);
+    expect(inicial.siguientesOcultas).toBe(6);
+    expect(inicial.esVentanaInicial).toBe(true);
+
+    // Retroceder 1 clic (de a 2 fechas) -> índice 6..9
+    const idxAnt = desplazarIndiceVentanaAsistencia({
+      totalFechas: martesC1.length,
+      inicioActual: inicial.inicio,
+      direccion: "anterior",
+    });
+    expect(idxAnt).toBe(6);
+    const trasRetroceder = calcularVentanaFechasAsistencia({
+      fechas: martesC1,
+      hoyIso: "2026-05-20",
+      inicioOverride: idxAnt,
+    });
+    expect(trasRetroceder.fechasVisibles).toEqual([
+      "2026-04-14",
+      "2026-04-21",
+      "2026-04-28",
+      "2026-05-05",
+    ]);
+    expect(trasRetroceder.anterioresOcultas).toBe(6);
+    expect(trasRetroceder.siguientesOcultas).toBe(8);
+    expect(trasRetroceder.esVentanaInicial).toBe(false);
+
+    // Avanzar 1 clic (de a 2 fechas) desde 6 -> vuelve a 8 (ventana inicial)
+    const idxSig = desplazarIndiceVentanaAsistencia({
+      totalFechas: martesC1.length,
+      inicioActual: trasRetroceder.inicio,
+      direccion: "siguiente",
+    });
+    expect(idxSig).toBe(8);
+    const vueltaInicial = calcularVentanaFechasAsistencia({
+      fechas: martesC1,
+      hoyIso: "2026-05-20",
+      inicioOverride: idxSig,
+    });
+    expect(vueltaInicial.esVentanaInicial).toBe(true);
+
+    // Clamp en borde izquierdo (desde índice 1 retroceder 2 -> 0) y derecho (desde 13 avanzar 2 -> 14 = 18 - 4)
+    expect(
+      desplazarIndiceVentanaAsistencia({
+        totalFechas: 18,
+        inicioActual: 1,
+        direccion: "anterior",
+      })
+    ).toBe(0);
+    expect(
+      desplazarIndiceVentanaAsistencia({
+        totalFechas: 18,
+        inicioActual: 13,
+        direccion: "siguiente",
+      })
+    ).toBe(14);
   });
 
   it("rechaza rangos inválidos o superpuestos de cuatrimestres", () => {

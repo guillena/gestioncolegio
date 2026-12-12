@@ -4,9 +4,10 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import {
   CalendarOff,
+  ChevronLeft,
+  ChevronRight,
+  Columns3,
   Download,
-  Eye,
-  EyeOff,
   FileSpreadsheet,
   Plus,
   RotateCcw,
@@ -21,11 +22,14 @@ import {
 import { CrudModal } from "@/components/CrudModal";
 import { ImportarAlumnosModal } from "@/components/ImportarAlumnosModal";
 import { StickyScrollTable } from "@/components/StickyScrollTable";
+import { TooltipIconButton } from "@/components/TooltipIconButton";
 import {
+  LIMITE_FECHAS_RESUMIDAS_ASISTENCIA,
+  calcularVentanaFechasAsistencia,
+  desplazarIndiceVentanaAsistencia,
   formatFechaArgentina,
   formatFechaCorta,
   obtenerHoyArgentinaIso,
-  seleccionarFechasResumidasAsistencia,
 } from "@/lib/domain/ciclo-lectivo";
 import {
   MOTIVOS_SIN_CLASE,
@@ -87,6 +91,7 @@ export function AusenciasClient({
   const [isPending, startTransition] = useTransition();
   const [cuatrimestre, setCuatrimestre] = useState<1 | 2>(1);
   const [verTodasFechas, setVerTodasFechas] = useState(false);
+  const [inicioVentana, setInicioVentana] = useState<number | null>(null);
   const [showAddAlumno, setShowAddAlumno] = useState(false);
   const [importModalOpen, setImportModalOpen] = useState(false);
   const [apellido, setApellido] = useState("");
@@ -104,12 +109,45 @@ export function AusenciasClient({
   const [modalError, setModalError] = useState<string | null>(null);
 
   const grilla = cuatrimestre === 1 ? grillaC1 : grillaC2;
-  const fechasResumidas = seleccionarFechasResumidasAsistencia(
-    grilla.fechas,
-    hoyIso
-  );
-  const hayMasFechas = grilla.fechas.length > fechasResumidas.length;
-  const fechasVisibles = verTodasFechas ? grilla.fechas : fechasResumidas;
+  const ventana = calcularVentanaFechasAsistencia({
+    fechas: grilla.fechas,
+    hoyIso,
+    inicioOverride: inicioVentana,
+  });
+  const hayMasFechasQueLimite =
+    grilla.fechas.length > LIMITE_FECHAS_RESUMIDAS_ASISTENCIA;
+  const mostrarFlechasLaterales = !verTodasFechas && ventana.hayMasFechas;
+  const fechasVisibles = verTodasFechas ? grilla.fechas : ventana.fechasVisibles;
+
+  const handleCambiarCuatrimestre = (next: 1 | 2) => {
+    setCuatrimestre(next);
+    setInicioVentana(null);
+    setVerTodasFechas(false);
+  };
+
+  const handleFechasAnteriores = () => {
+    setInicioVentana(
+      desplazarIndiceVentanaAsistencia({
+        totalFechas: grilla.fechas.length,
+        inicioActual: ventana.inicio,
+        direccion: "anterior",
+      })
+    );
+  };
+
+  const handleFechasSiguientes = () => {
+    setInicioVentana(
+      desplazarIndiceVentanaAsistencia({
+        totalFechas: grilla.fechas.length,
+        inicioActual: ventana.inicio,
+        direccion: "siguiente",
+      })
+    );
+  };
+
+  const handleIrAHoy = () => {
+    setInicioVentana(null);
+  };
 
   const syncFechaFields = (fechaIso: string) => {
     setSelectedFecha(fechaIso);
@@ -233,7 +271,7 @@ export function AusenciasClient({
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={() => setCuatrimestre(1)}
+            onClick={() => handleCambiarCuatrimestre(1)}
             className={`rounded-lg px-3.5 py-2 text-sm font-medium transition-colors tabular-nums ${
               cuatrimestre === 1
                 ? "bg-brand-primary text-white"
@@ -244,7 +282,7 @@ export function AusenciasClient({
           </button>
           <button
             type="button"
-            onClick={() => setCuatrimestre(2)}
+            onClick={() => handleCambiarCuatrimestre(2)}
             className={`rounded-lg px-3.5 py-2 text-sm font-medium transition-colors tabular-nums ${
               cuatrimestre === 2
                 ? "bg-brand-primary text-white"
@@ -256,66 +294,36 @@ export function AusenciasClient({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          {hayMasFechas && (
-            <button
-              type="button"
-              data-testid="toggle-todas-fechas"
-              aria-pressed={verTodasFechas}
-              onClick={() => setVerTodasFechas((prev) => !prev)}
-              className={`inline-flex items-center justify-center gap-2 rounded-lg border px-3.5 py-2 text-sm font-medium transition-colors tabular-nums ${
-                verTodasFechas
-                  ? "border-brand-primary bg-brand-primary-soft text-brand-primary"
-                  : "border-[#E2E8F0] bg-white text-[#475569] hover:border-brand-primary hover:text-brand-primary"
-              }`}
-            >
-              {verTodasFechas ? (
-                <>
-                  <EyeOff className="h-4 w-4" />
-                  Ver últimas {fechasResumidas.length}
-                </>
-              ) : (
-                <>
-                  <Eye className="h-4 w-4" />
-                  Ver todas las fechas ({grilla.fechas.length})
-                </>
-              )}
-            </button>
-          )}
           {grilla.fechas.length > 0 && (
-            <button
-              type="button"
+            <TooltipIconButton
+              testId="btn-dias-sin-clase"
+              label="Días sin clase"
+              icon={<CalendarOff className="h-4 w-4" />}
               onClick={() => openSinClaseModal()}
-              className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-medium text-[#475569] hover:border-brand-primary hover:text-brand-primary transition-colors"
-            >
-              <CalendarOff className="h-4 w-4" />
-              Días sin clase
-            </button>
+            />
           )}
-          <button
-            type="button"
+          <TooltipIconButton
+            testId="btn-importar-alumnos"
+            label="Importar alumnos"
+            icon={<FileSpreadsheet className="h-4 w-4" />}
             onClick={() => setImportModalOpen(true)}
-            className="inline-flex items-center justify-center gap-2 rounded-lg border border-[#E2E8F0] bg-white px-3.5 py-2 text-sm font-medium text-[#475569] hover:border-brand-primary hover:text-brand-primary transition-colors"
-          >
-            <FileSpreadsheet className="h-4 w-4" />
-            Importar alumnos
-          </button>
-          <button
-            type="button"
+          />
+          <TooltipIconButton
+            testId="btn-agregar-alumno"
+            label="Agregar alumno"
+            icon={<UserPlus className="h-4 w-4" />}
+            pressed={showAddAlumno}
+            variant={showAddAlumno ? "active" : "outline-primary"}
             onClick={() => setShowAddAlumno((prev) => !prev)}
-            className="inline-flex items-center justify-center gap-2 rounded-lg border border-brand-primary px-3.5 py-2 text-sm font-medium text-brand-primary hover:bg-brand-primary-soft"
-          >
-            <UserPlus className="h-4 w-4" />
-            Agregar alumno
-          </button>
-          <a
+          />
+          <TooltipIconButton
+            testId="btn-descargar-asistencias-pdf"
+            label="Descargar PDF"
+            icon={<Download className="h-4 w-4" />}
             href={`/api/cursos/${cursoId}/asistencias/pdf`}
             download
-            data-testid="btn-descargar-asistencias-pdf"
-            className="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-primary px-3.5 py-2 text-sm font-medium text-white hover:bg-brand-primary-hover transition-colors"
-          >
-            <Download className="h-4 w-4" />
-            Descargar PDF
-          </a>
+            variant="solid-primary"
+          />
         </div>
       </div>
 
@@ -442,6 +450,116 @@ export function AusenciasClient({
         </div>
       ) : (
         <>
+          {/* Barra contextual de navegación de fechas encima de la grilla */}
+          {hayMasFechasQueLimite && fechasVisibles.length > 0 && (
+            <div
+              data-testid="barra-navegacion-fechas"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#E2E8F0] bg-white px-3.5 py-2.5 text-xs"
+            >
+              <span
+                data-testid="rango-fechas-asistencia"
+                className="text-[#475569] tabular-nums"
+              >
+                {verTodasFechas ? (
+                  <>
+                    Mostrando{" "}
+                    <strong className="font-semibold text-[#0F172A]">
+                      todas las fechas ({grilla.fechas.length})
+                    </strong>
+                  </>
+                ) : (
+                  <>
+                    Mostrando{" "}
+                    <strong className="font-semibold text-[#0F172A]">
+                      {formatFechaCorta(fechasVisibles[0])} al{" "}
+                      {formatFechaCorta(
+                        fechasVisibles[fechasVisibles.length - 1]
+                      )}
+                    </strong>{" "}
+                    ({fechasVisibles.length} de {grilla.fechas.length} fechas)
+                  </>
+                )}
+              </span>
+
+              <div className="flex flex-wrap items-center gap-1.5">
+                {!verTodasFechas && ventana.hayMasFechas && (
+                  <div className="inline-flex items-center gap-1 md:hidden">
+                    <button
+                      type="button"
+                      data-testid="btn-mobile-fechas-anteriores"
+                      onClick={handleFechasAnteriores}
+                      disabled={ventana.anterioresOcultas === 0}
+                      aria-label={
+                        ventana.anterioresOcultas > 0
+                          ? `Ver fechas anteriores (${ventana.anterioresOcultas} ocultas)`
+                          : "Sin fechas anteriores"
+                      }
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] bg-brand-bg/70 px-2.5 py-1.5 font-medium text-[#0F172A] hover:border-brand-primary hover:text-brand-primary disabled:opacity-40 disabled:pointer-events-none transition-colors tabular-nums"
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5" />
+                      <span>
+                        Ant.
+                        {ventana.anterioresOcultas > 0
+                          ? ` (${ventana.anterioresOcultas})`
+                          : ""}
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      data-testid="btn-mobile-fechas-siguientes"
+                      onClick={handleFechasSiguientes}
+                      disabled={ventana.siguientesOcultas === 0}
+                      aria-label={
+                        ventana.siguientesOcultas > 0
+                          ? `Ver fechas siguientes (${ventana.siguientesOcultas} ocultas)`
+                          : "Sin fechas siguientes"
+                      }
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] bg-brand-bg/70 px-2.5 py-1.5 font-medium text-[#0F172A] hover:border-brand-primary hover:text-brand-primary disabled:opacity-40 disabled:pointer-events-none transition-colors tabular-nums"
+                    >
+                      <span>
+                        Sig.
+                        {ventana.siguientesOcultas > 0
+                          ? ` (${ventana.siguientesOcultas})`
+                          : ""}
+                      </span>
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                )}
+
+                {!verTodasFechas && !ventana.esVentanaInicial && (
+                  <button
+                    type="button"
+                    data-testid="btn-fechas-hoy"
+                    onClick={handleIrAHoy}
+                    className="inline-flex items-center gap-1 rounded-lg border border-[#E2E8F0] bg-white px-2.5 py-1.5 font-medium text-[#475569] hover:border-brand-primary hover:text-brand-primary transition-colors"
+                  >
+                    Ir a hoy
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  data-testid="toggle-todas-fechas"
+                  aria-pressed={verTodasFechas}
+                  onClick={() => setVerTodasFechas((prev) => !prev)}
+                  className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-semibold transition-colors tabular-nums ${
+                    verTodasFechas
+                      ? "border-brand-primary bg-brand-primary-soft text-brand-primary"
+                      : "border-brand-primary/30 bg-white text-brand-primary hover:bg-brand-primary-soft/60"
+                  }`}
+                >
+                  <Columns3 className="h-3.5 w-3.5 shrink-0" />
+                  <span>
+                    {verTodasFechas
+                      ? `Ver ${LIMITE_FECHAS_RESUMIDAS_ASISTENCIA} fechas`
+                      : `Ver todas (${grilla.fechas.length})`}
+                  </span>
+                </button>
+              </div>
+            </div>
+          )}
+
           {/* Grilla Desktop / Tablet */}
           <StickyScrollTable>
             <table className="w-full border-collapse text-left text-sm">
@@ -450,6 +568,32 @@ export function AusenciasClient({
                   <th className="sticky left-0 z-10 bg-brand-bg px-4 py-3 font-semibold text-[#0F172A] min-w-[190px] border-r border-[#E2E8F0]">
                     Alumno
                   </th>
+                  {mostrarFlechasLaterales && (
+                    <th className="w-16 min-w-[64px] p-1 text-center border-r border-[#E2E8F0] bg-brand-bg">
+                      <button
+                        type="button"
+                        data-testid="btn-fechas-anteriores"
+                        onClick={handleFechasAnteriores}
+                        disabled={ventana.anterioresOcultas === 0}
+                        title={
+                          ventana.anterioresOcultas > 0
+                            ? `Ver 2 fechas anteriores (${ventana.anterioresOcultas} anteriores ocultas)`
+                            : "Ya estás en la primera fecha del cuatrimestre"
+                        }
+                        aria-label={
+                          ventana.anterioresOcultas > 0
+                            ? `Ver fechas anteriores (${ventana.anterioresOcultas} ocultas)`
+                            : "Sin fechas anteriores"
+                        }
+                        className="inline-flex w-full items-center justify-center gap-0.5 rounded-md border border-brand-primary/30 bg-white px-1.5 py-1.5 text-xs font-semibold text-brand-primary shadow-2xs hover:bg-brand-primary-soft disabled:border-[#E2E8F0] disabled:bg-slate-100/70 disabled:text-slate-300 disabled:shadow-none disabled:cursor-not-allowed transition-colors tabular-nums"
+                      >
+                        <ChevronLeft className="h-3.5 w-3.5 shrink-0" />
+                        {ventana.anterioresOcultas > 0 && (
+                          <span>{ventana.anterioresOcultas}</span>
+                        )}
+                      </button>
+                    </th>
+                  )}
                   {fechasVisibles.map((f) => {
                     const sinClase = grilla.diasSinClase[f];
                     const meta = sinClase ? MOTIVO_SIN_CLASE_META[sinClase.motivo] : null;
@@ -483,6 +627,32 @@ export function AusenciasClient({
                         </th>
                       );
                     })}
+                    {mostrarFlechasLaterales && (
+                      <th className="w-16 min-w-[64px] p-1 text-center border-r border-[#E2E8F0] bg-brand-bg">
+                        <button
+                          type="button"
+                          data-testid="btn-fechas-siguientes"
+                          onClick={handleFechasSiguientes}
+                          disabled={ventana.siguientesOcultas === 0}
+                          title={
+                            ventana.siguientesOcultas > 0
+                              ? `Ver 2 fechas siguientes (${ventana.siguientesOcultas} siguientes ocultas)`
+                              : "Ya estás en la última fecha del cuatrimestre"
+                          }
+                          aria-label={
+                            ventana.siguientesOcultas > 0
+                              ? `Ver fechas siguientes (${ventana.siguientesOcultas} ocultas)`
+                              : "Sin fechas siguientes"
+                          }
+                          className="inline-flex w-full items-center justify-center gap-0.5 rounded-md border border-brand-primary/30 bg-white px-1.5 py-1.5 text-xs font-semibold text-brand-primary shadow-2xs hover:bg-brand-primary-soft disabled:border-[#E2E8F0] disabled:bg-slate-100/70 disabled:text-slate-300 disabled:shadow-none disabled:cursor-not-allowed transition-colors tabular-nums"
+                        >
+                          {ventana.siguientesOcultas > 0 && (
+                            <span>{ventana.siguientesOcultas}</span>
+                          )}
+                          <ChevronRight className="h-3.5 w-3.5 shrink-0" />
+                        </button>
+                      </th>
+                    )}
                     <th
                       data-testid="header-ausentes"
                       className="bg-brand-bg px-3 py-2.5 text-center font-semibold text-[#0F172A] min-w-[96px]"
@@ -505,6 +675,11 @@ export function AusenciasClient({
                         <td className="sticky left-0 z-10 bg-white px-4 py-2.5 font-medium text-[#0F172A] border-r border-[#E2E8F0]">
                           {al.apellido}, {al.nombre}
                         </td>
+                        {mostrarFlechasLaterales && (
+                          <td className="w-16 px-1 py-1.5 text-center border-r border-[#E2E8F0] bg-slate-50/60 text-xs text-slate-400 select-none">
+                            {ventana.anterioresOcultas > 0 ? "⋯" : ""}
+                          </td>
+                        )}
                         {fechasVisibles.map((f) => {
                           const sinClase = grilla.diasSinClase[f];
                           if (sinClase) {
@@ -544,6 +719,11 @@ export function AusenciasClient({
                             </td>
                           );
                         })}
+                        {mostrarFlechasLaterales && (
+                          <td className="w-16 px-1 py-1.5 text-center border-r border-[#E2E8F0] bg-slate-50/60 text-xs text-slate-400 select-none">
+                            {ventana.siguientesOcultas > 0 ? "⋯" : ""}
+                          </td>
+                        )}
                         <td
                           data-testid={`total-ausentes-${al.alumnoId}`}
                           className={`bg-brand-bg px-3 py-2 text-center text-sm tabular-nums ${
